@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@theme {
+	--color-ink: #e8e8e8;
+	--color-fg: #d8d8d8;
+	--color-body: #b8b8b8;
+	--color-muted: #a0a0a0;
+	--color-dim: #484848;
+	--color-faint: #363636;
+	--color-subtle: #303030;
+	--color-ghost: #282828;
+	--color-meta: #2a2a2a;
+	--color-line: #141414;
+	--color-line-hover: #242424;
+	--color-accent: #6ee7b7;
+}
+
+@font-face {
+	font-family: 'Uncut Sans';
+	src: url('/font/UncutSans-Variable.ttf') format('truetype');
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Pixelify Sans';
+	src: url('/font/PixelifySans-VariableFont_wght.ttf') format('truetype');
+	font-weight: 400 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Hedvig';
+	src: url('/font/HedvigLettersSerif-Regular-VariableFont_opsz.ttf') format('truetype');
+	font-display: swap;
+}
+
+/* ── base ─────────────────────────────────────────────────────── */
+
+html {
+	background-color: #080808;
+	color: var(--color-muted);
+	font-family: 'Uncut Sans', sans-serif;
+	font-size: 26px;
+	-webkit-font-smoothing: antialiased;
+}
+
+::selection {
+	background-color: #1a3a2a;
+	color: var(--color-accent);
+}
+
+::-webkit-scrollbar {
+	width: 4px;
+}
+::-webkit-scrollbar-track {
+	background: #080808;
+}
+::-webkit-scrollbar-thumb {
+	background: #222;
+}

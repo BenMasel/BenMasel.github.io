@@ -1,0 +1,92 @@
+<script lang="ts">
+	import { gsap } from '$lib/gsap';
+	import { duration, ease, scale } from '$lib/knobs';
+
+	interface Props {
+		label: string;
+		info: string;
+	}
+
+	let { label, info }: Props = $props();
+
+	let tooltipEl = $state<HTMLElement | null>(null);
+	let wrapperEl = $state<HTMLElement | null>(null);
+
+	function getPos(e: MouseEvent) {
+		const rect = wrapperEl!.getBoundingClientRect();
+		return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+	}
+
+	function onMouseEnter(e: MouseEvent) {
+		if (!tooltipEl || !wrapperEl) return;
+		const { x, y } = getPos(e);
+		const h = tooltipEl.offsetHeight;
+		gsap.killTweensOf(tooltipEl);
+		gsap.set(tooltipEl, { x: x + 12, y: y - h + 8, scale: scale.tooltipCollapsed, opacity: 0 });
+		gsap.to(tooltipEl, {
+			y: y - h - 8,
+			scale: 1,
+			opacity: 1,
+			duration: duration.base,
+			ease: ease.outSoft
+		});
+	}
+
+	function onMouseLeave() {
+		if (!tooltipEl) return;
+		gsap.killTweensOf(tooltipEl);
+		gsap.to(tooltipEl, {
+			opacity: 0,
+			scale: scale.tooltipCollapsed,
+			duration: duration.fast,
+			ease: ease.in
+		});
+	}
+
+	function onMouseMove(e: MouseEvent) {
+		if (!tooltipEl || !wrapperEl) return;
+		const { x, y } = getPos(e);
+		const h = tooltipEl.offsetHeight;
+		gsap.to(tooltipEl, { x: x + 12, y: y - h - 8, duration: duration.follow, ease: ease.outSoft });
+	}
+</script>
+
+<span
+	bind:this={wrapperEl}
+	class="inline-label"
+	onmouseenter={onMouseEnter}
+	onmouseleave={onMouseLeave}
+	onmousemove={onMouseMove}
+	role="tooltip"
+>
+	{label}
+	<span bind:this={tooltipEl} class="tooltip-popup" aria-hidden="true">
+		{info}
+	</span>
+</span>
+
+<style>
+	.inline-label {
+		position: relative;
+		font-family: 'Hedvig', serif;
+		cursor: default;
+		display: inline;
+	}
+
+	.tooltip-popup {
+		position: fixed;
+		left: 0;
+		top: 0;
+		pointer-events: none;
+		white-space: nowrap;
+		font-family: 'Hedvig', serif;
+		font-size: 0.6em;
+		color: var(--color-muted);
+		background: #0e0e0e;
+		border: 1px solid #222;
+		padding: 0.25em 0.6em;
+		z-index: 9999;
+		opacity: 0;
+		will-change: transform, opacity;
+	}
+</style>
