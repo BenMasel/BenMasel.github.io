@@ -74,7 +74,7 @@
 	}
 
 	.tooltip-popup {
-		position: fixed;
+		position: absolute;
 		left: 0;
 		top: 0;
 		pointer-events: none;
