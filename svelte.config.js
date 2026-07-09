@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-static';
 import { mdsvex } from 'mdsvex';
+import { remarkGlossaryTooltip } from './remark/glossary-tooltip.js';
 
 let warnedAboutMdsvexModuleContext = false;
 
@@ -7,8 +8,7 @@ let warnedAboutMdsvexModuleContext = false;
 const config = {
 	compilerOptions: {
 		// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
-		runes: ({ filename }) =>
-			filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+		runes: ({ filename }) => (filename.split(/[/\\]/).includes('node_modules') ? undefined : true)
 	},
 
 	kit: {
@@ -17,7 +17,7 @@ const config = {
 			fallback: '404.html'
 		})
 	},
-	preprocess: [mdsvex({ extensions: ['.svx', '.md'] })],
+	preprocess: [mdsvex({ extensions: ['.svx', '.md'], remarkPlugins: [remarkGlossaryTooltip] })],
 	extensions: ['.svelte', '.svx', '.md'],
 	onwarn: (warning, defaultHandler) => {
 		// mdsvex@0.12.7 still injects `<script context="module">` for frontmatter, which Svelte 5

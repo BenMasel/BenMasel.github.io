@@ -14,5 +14,5 @@ export const load: PageLoad = async ({ params }) => {
 		metadata: ProjectMeta;
 	};
 
-	return { component, metadata };
+	return { component, metadata, title: `${metadata.name} — Ben M.` };
 };

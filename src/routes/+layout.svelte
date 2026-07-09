@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { onNavigate, afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { gsap, ScrollSmoother, ScrollTrigger } from '$lib/gsap';
 	import { footerSequence } from '$lib/animations';
 	import './layout.css';
@@ -96,7 +97,10 @@
 	});
 </script>
 
-<svelte:head><link rel="icon" href={favicon} /></svelte:head>
+<svelte:head>
+	<title>{page.data.title ?? 'Ben M.'}</title>
+	<link rel="icon" href={favicon} />
+</svelte:head>
 
 {#if loading}
 	<LoadingPage onComplete={() => (loading = false)} />
