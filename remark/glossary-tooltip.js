@@ -37,13 +37,18 @@ function linkText(node) {
 	return text;
 }
 
-/** Replaces markdown links that point at a glossary page with a `Tooltip` showing its definition. */
+/**
+ * Replaces markdown links that point at a glossary page with a `Tooltip` showing its
+ * definition, numbered footnote-style in order of first mention, and appends a
+ * `Glossary` section listing every term used in the document.
+ */
 export function remarkGlossaryTooltip() {
 	return (tree) => {
 		const glossary = loadGlossary();
 		if (glossary.size === 0) return;
 
-		let used = false;
+		/** @type {Map<string, { number: number, term: string, definition: string }>} */
+		const used = new Map();
 
 		visit(tree, 'link', (node, index, parent) => {
 			if (!parent || index === undefined) return;
@@ -53,20 +58,30 @@ export function remarkGlossaryTooltip() {
 			const entry = glossary.get(slug);
 			if (!entry) return;
 
-			const label = JSON.stringify(linkText(node) || entry.term);
-			const info = JSON.stringify(entry.definition);
+			if (!used.has(slug)) {
+				used.set(slug, { number: used.size + 1, term: entry.term, definition: entry.definition });
+			}
+			const { number, term, definition } =
+				/** @type {{ number: number, term: string, definition: string }} */ (used.get(slug));
+
+			const label = JSON.stringify(linkText(node) || term);
+			const info = JSON.stringify(definition);
 
 			parent.children[index] = {
 				type: 'html',
-				value: `<Tooltip label={${label}} info={${info}} />`
+				value: `<Tooltip label={${label}} info={${info}} number={${number}} />`
 			};
-			used = true;
 		});
 
-		if (used) {
+		if (used.size > 0) {
 			tree.children.unshift({
 				type: 'html',
-				value: `<script>\n\timport Tooltip from '$lib/components/Tooltip.svelte';\n</script>`
+				value: `<script>\n\timport Tooltip from '$lib/components/Tooltip.svelte';\n\timport Glossary from '$lib/components/Glossary.svelte';\n</script>`
+			});
+
+			tree.children.push({
+				type: 'html',
+				value: `<Glossary entries={${JSON.stringify(Array.from(used.values()))}} />`
 			});
 		}
 	};

@@ -14,6 +14,10 @@ So if you're here for some reason. Wtf. What are you doing with your time.
 
 [UART](UART.md)
 
+vs [SPI](SPI.md)
+
+blalbalbal [I2C](I2C.md)
+
 Fieldguide
 
 Inspirations:
