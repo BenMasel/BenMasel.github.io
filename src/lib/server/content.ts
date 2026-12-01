@@ -164,12 +164,20 @@ function resolve(target: string): ResolvedLink | undefined {
 	return href ? { kind: 'page', href } : undefined;
 }
 
+/** Component names in src/lib/demos/, e.g. `UartTiming`. */
+const demos = Object.keys(import.meta.glob('/src/lib/demos/*.svelte')).map((p) =>
+	path.basename(p, '.svelte')
+);
+
 async function render(note: Note): Promise<Rendered> {
 	return renderMarkdown(note.body, {
-		resolve,
-		onUnresolved: (target) => {
-			if (dev) console.warn(`[content] content/${note.file}: [[${target}]] doesn't match any note.`);
-		}
+		links: {
+			resolve,
+			onUnresolved: (target) => {
+				if (dev) console.warn(`[content] content/${note.file}: [[${target}]] doesn't match any note.`);
+			}
+		},
+		demos: { available: demos, file: `content/${note.file}` }
 	});
 }
 

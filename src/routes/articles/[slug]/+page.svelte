@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { resolveRoute } from '$app/paths';
+	import { demos } from '$lib/actions/demos';
 	import { glossaryTooltips } from '$lib/actions/glossaryTooltips';
 	import Glossary from '$lib/components/Glossary.svelte';
+	import 'katex/dist/katex.min.css';
 	import '$lib/styles/prose.css';
 
 	let { data } = $props();
@@ -31,7 +33,7 @@
 </header>
 
 {#key data.meta.slug}
-	<article class="prose" use:glossaryTooltips>
+	<article class="prose" use:glossaryTooltips use:demos>
 		{@html data.html}
 		{#if data.glossary.length}
 			<Glossary entries={data.glossary} />

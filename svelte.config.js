@@ -13,6 +13,8 @@ const config = {
 			fallback: '404.html'
 		}),
 		prerender: {
+			// A [[Note#Heading]] whose heading was renamed shouldn't block publishing.
+			handleMissingId: 'warn',
 			// /attachments/ legitimately has nothing to prerender until content/attachments/ has files.
 			handleUnseenRoutes: ({ routes, message }) => {
 				if (routes.some((r) => r !== '/attachments/[...file]')) throw new Error(message);

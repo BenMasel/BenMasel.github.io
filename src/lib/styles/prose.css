@@ -164,3 +164,124 @@
 	height: auto;
 	margin: 1.5rem 0;
 }
+
+/* ── Obsidian features ─────────────────────────────────────────────── */
+
+.prose mark {
+	background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+	color: var(--color-fg);
+	padding: 0 0.15em;
+}
+
+.prose pre.shiki {
+	background-color: #0a0a0a !important;
+}
+
+.prose pre.shiki code {
+	color: inherit;
+	font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+	font-size: 0.75rem;
+}
+
+.prose .callout {
+	border: 1px solid #1c1c1c;
+	border-left: 2px solid var(--callout-color, var(--color-accent));
+	background: color-mix(in srgb, var(--callout-color, var(--color-accent)) 4%, #0a0a0a);
+	padding: 0.9rem 1.1rem;
+	margin: 1.5rem 0;
+}
+
+.prose .callout > :last-child {
+	margin-bottom: 0;
+}
+
+.prose .callout-title {
+	color: var(--callout-color, var(--color-accent));
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	margin-bottom: 0.4rem;
+}
+
+.prose .callout[data-callout='warning'],
+.prose .callout[data-callout='caution'],
+.prose .callout[data-callout='attention'] {
+	--callout-color: #e8b66e;
+}
+
+.prose .callout[data-callout='danger'],
+.prose .callout[data-callout='error'],
+.prose .callout[data-callout='bug'],
+.prose .callout[data-callout='failure'] {
+	--callout-color: #e8806e;
+}
+
+.prose .callout[data-callout='info'],
+.prose .callout[data-callout='todo'],
+.prose .callout[data-callout='question'],
+.prose .callout[data-callout='example'] {
+	--callout-color: #7fb5e8;
+}
+
+.prose .callout[data-callout='quote'],
+.prose .callout[data-callout='cite'] {
+	--callout-color: var(--color-dim);
+}
+
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	margin-bottom: 1.5rem;
+	font-size: 0.75rem;
+}
+
+.prose th,
+.prose td {
+	border-bottom: 1px solid #181818;
+	padding: 0.4rem 0.6rem;
+	text-align: left;
+}
+
+.prose th {
+	color: var(--color-fg);
+	font-weight: 600;
+}
+
+.prose .katex-display {
+	overflow-x: auto;
+	overflow-y: hidden;
+	margin: 1.5rem 0;
+}
+
+.prose .katex {
+	color: var(--color-body);
+}
+
+.prose ul.contains-task-list li::before {
+	content: none;
+}
+
+.prose ul.contains-task-list li {
+	padding-left: 0;
+}
+
+.prose .footnotes {
+	margin-top: 3rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--color-line);
+	font-size: 0.7rem;
+}
+
+.prose .footnotes h2 {
+	border: none;
+	margin-top: 0;
+	font-size: 0.75rem;
+}
+
+.prose sup a[data-footnote-ref] {
+	font-size: 0.75em;
+}
+
+.prose .demo {
+	margin: 1.5rem 0;
+}
