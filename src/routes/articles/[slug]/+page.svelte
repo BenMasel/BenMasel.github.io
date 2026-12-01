@@ -29,6 +29,15 @@
 	{#if data.meta.description}
 		<p class="mt-2 text-xs text-dim leading-relaxed">{data.meta.description}</p>
 	{/if}
+	{#if data.meta.project}
+		<p class="mt-2 text-xs text-meta">
+			Part of
+			<a
+				href={resolveRoute('/projects/[slug]', { slug: data.meta.project.slug })}
+				class="hover:text-accent transition-colors">{data.meta.project.name}</a
+			>
+		</p>
+	{/if}
 	<div class="mt-8 border-t border-line"></div>
 </header>
 

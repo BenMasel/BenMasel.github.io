@@ -281,10 +281,24 @@ function projectImage(value: unknown): string | undefined {
 	return attachment ? attachmentHref(attachment) : undefined;
 }
 
+/** Folder names in content/skills/, lowercased. */
+const skillNames = new Set(
+	Object.keys(import.meta.glob('/content/skills/*/logo.svg')).map((p) =>
+		p.split('/').at(-2)!.toLowerCase()
+	)
+);
+
 function projectSummary(note: Note): ProjectSummary {
 	const skills = Array.isArray(note.data.skills)
 		? note.data.skills.map(unwrapLink).filter((s): s is string => !!s)
 		: [];
+	for (const skill of skills) {
+		if (dev && !skillNames.has(skill.toLowerCase())) {
+			console.warn(
+				`[content] content/${note.file}: skill "${skill}" has no content/skills/${skill}/logo.svg, so it won't show.`
+			);
+		}
+	}
 
 	return {
 		slug: note.slug,
