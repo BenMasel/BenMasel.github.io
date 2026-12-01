@@ -4,6 +4,13 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// Hide the intro overlay before first paint if it already played this session.
+			try {
+				if (sessionStorage.getItem('intro-seen'))
+					document.documentElement.classList.add('intro-seen');
+			} catch {}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

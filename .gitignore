@@ -25,5 +25,7 @@ vite.config.ts.timestamp-*
 # Claude Code
 .claude/settings.local.json
 
-# Obsidian Preferences
-.obsidian/
+# Obsidian: vault settings in content/.obsidian are committed; per-machine state is not
+content/.obsidian/workspace*.json
+content/.obsidian/cache
+content/.trash/

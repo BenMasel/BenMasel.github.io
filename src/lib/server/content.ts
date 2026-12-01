@@ -1,0 +1,337 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { error } from '@sveltejs/kit';
+import { dev } from '$app/environment';
+import { toString } from 'mdast-util-to-string';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { parse as parseYaml } from 'yaml';
+import type { ArticleSummary, ProjectSummary } from '$lib/types';
+import { renderMarkdown, stripComments, type Rendered } from './markdown/render';
+import type { ResolvedLink } from './markdown/wikilinks';
+
+/*
+ * Everything the site knows about `content/` (the Obsidian vault) lives here.
+ * Notes are read as raw strings at build time, so nothing in them is ever
+ * compiled as code.
+ */
+
+const VAULT = '/content/';
+const ATTACHMENTS_DIR = path.resolve('content/attachments');
+
+type Kind = 'article' | 'project' | 'glossary' | 'page';
+
+interface Note {
+	kind: Kind;
+	/** Vault-relative path, e.g. `articles/UART vs SPI.md`. */
+	file: string;
+	/** Filename without `.md`; what `[[wikilinks]]` refer to. */
+	name: string;
+	slug: string;
+	data: Record<string, unknown>;
+	body: string;
+}
+
+const sources = import.meta.glob('/content/**/*.md', {
+	query: '?raw',
+	import: 'default',
+	eager: true
+}) as Record<string, string>;
+
+const KIND_BY_FOLDER: Record<string, Kind> = {
+	articles: 'article',
+	projects: 'project',
+	glossary: 'glossary'
+};
+
+function parseNote(fullPath: string, raw: string): Note | undefined {
+	const file = fullPath.slice(VAULT.length);
+	const [folder, ...rest] = file.split('/');
+	if (folder === 'templates') return;
+
+	const kind: Kind = rest.length === 0 ? 'page' : (KIND_BY_FOLDER[folder] ?? 'page');
+	const name = path.basename(file, '.md');
+	const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+	const data = (match && (parseYaml(match[1]) as Record<string, unknown>)) || {};
+	const body = match ? raw.slice(match[0].length) : raw;
+
+	const slug = typeof data.slug === 'string' && data.slug ? data.slug : slugify(name);
+	return { kind, file, name, slug, data, body };
+}
+
+export function slugify(name: string) {
+	return name
+		.normalize('NFKD')
+		.replace(/[̀-ͯ]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
+function isDraft(note: Note) {
+	return note.data.draft === true;
+}
+
+/** Drafts exist in dev (so you can preview them) and nowhere in production. */
+const notes: Note[] = Object.entries(sources)
+	.map(([p, raw]) => parseNote(p, raw))
+	.filter((n): n is Note => !!n && (dev || !isDraft(n)));
+
+const byName = new Map<string, Note>();
+for (const note of notes) {
+	const key = note.name.toLowerCase();
+	const existing = byName.get(key);
+	if (existing) {
+		throw new Error(
+			`Two notes are both called "${note.name}" (content/${existing.file} and content/${note.file}). Wikilinks need unique note names.`
+		);
+	}
+	byName.set(key, note);
+}
+
+for (const kind of ['article', 'project'] as const) {
+	const seen = new Map<string, Note>();
+	for (const note of notes.filter((n) => n.kind === kind)) {
+		const clash = seen.get(note.slug);
+		if (clash) {
+			throw new Error(
+				`content/${clash.file} and content/${note.file} both become the URL slug "${note.slug}". Rename one, or give one a \`slug:\` in its frontmatter.`
+			);
+		}
+		seen.set(note.slug, note);
+	}
+}
+
+/* ── attachments ─────────────────────────────────────────────────────── */
+
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+
+/** Vault-relative paths under `content/attachments/`, e.g. `diagram.png`. */
+export const attachments: string[] = fs.existsSync(ATTACHMENTS_DIR)
+	? (fs.readdirSync(ATTACHMENTS_DIR, { recursive: true }) as string[])
+			.map((p) => p.split(path.sep).join('/'))
+			.filter((p) => !p.split('/').some((part) => part.startsWith('.')))
+			.filter((p) => fs.statSync(path.join(ATTACHMENTS_DIR, p)).isFile())
+	: [];
+
+const attachmentByName = new Map(attachments.map((p) => [path.basename(p).toLowerCase(), p]));
+
+export function attachmentHref(file: string) {
+	return '/attachments/' + file.split('/').map(encodeURIComponent).join('/');
+}
+
+export function readAttachment(file: string) {
+	const full = path.resolve(ATTACHMENTS_DIR, file);
+	if (!full.startsWith(ATTACHMENTS_DIR + path.sep) || !fs.existsSync(full)) return undefined;
+	return fs.readFileSync(full);
+}
+
+/* ── link resolution ─────────────────────────────────────────────────── */
+
+/** `[[Some Note]]` or `"[[Some Note]]"` in frontmatter → `Some Note`. */
+function unwrapLink(value: unknown): string | undefined {
+	if (typeof value !== 'string' || !value.trim()) return undefined;
+	const m = value.trim().match(/^\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]$/);
+	return (m ? m[1] : value).trim();
+}
+
+function noteFor(target: string) {
+	return byName.get(path.basename(target, '.md').toLowerCase());
+}
+
+function hrefFor(note: Note): string | undefined {
+	if (note.kind === 'article') return `/articles/${note.slug}`;
+	if (note.kind === 'project') return `/projects/${note.slug}`;
+	if (note.kind === 'page' && note.name.toLowerCase() === 'about') return '/';
+	return undefined;
+}
+
+function resolve(target: string): ResolvedLink | undefined {
+	const attachment = attachmentByName.get(path.basename(target).toLowerCase());
+	if (attachment) {
+		return { kind: 'attachment', href: attachmentHref(attachment), image: IMAGE_EXT.test(attachment) };
+	}
+
+	const note = noteFor(target);
+	if (!note) return undefined;
+
+	if (note.kind === 'glossary') {
+		const g = glossaryEntry(note);
+		return { kind: 'glossary', term: g.term, definition: g.definition };
+	}
+
+	const href = hrefFor(note);
+	return href ? { kind: 'page', href } : undefined;
+}
+
+/** Component names in src/lib/demos/, e.g. `UartTiming`. */
+const demos = Object.keys(import.meta.glob('/src/lib/demos/*.svelte')).map((p) =>
+	path.basename(p, '.svelte')
+);
+
+async function render(note: Note): Promise<Rendered> {
+	return renderMarkdown(note.body, {
+		links: {
+			resolve,
+			onUnresolved: (target) => {
+				if (dev) console.warn(`[content] content/${note.file}: [[${target}]] doesn't match any note.`);
+			}
+		},
+		demos: { available: demos, file: `content/${note.file}` }
+	});
+}
+
+/* ── plain-text helpers ──────────────────────────────────────────────── */
+
+/** Replaces wikilinks with their visible text so summaries read naturally. */
+function flattenWikilinks(markdown: string) {
+	return markdown
+		.replace(/!\[\[[^\]]*\]\]/g, '')
+		.replace(/\[\[([^\]|#]+)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/g, (_, name, heading, alias) =>
+			(alias || heading || name).trim()
+		);
+}
+
+function firstParagraph(markdown: string): string | undefined {
+	const tree = unified().use(remarkParse).parse(flattenWikilinks(stripComments(markdown)));
+	const para = tree.children.find((n) => n.type === 'paragraph');
+	const text = para ? toString(para).replace(/\s+/g, ' ').trim() : '';
+	return text || undefined;
+}
+
+function truncate(text: string, max = 160) {
+	if (text.length <= max) return text;
+	const cut = text.slice(0, max);
+	return cut.slice(0, cut.lastIndexOf(' ')).replace(/[,;:.\s]+$/, '') + '…';
+}
+
+function str(value: unknown): string | undefined {
+	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function dateOf(note: Note): string {
+	const raw = note.data.date;
+	if (raw instanceof Date) return raw.toISOString().slice(0, 10);
+	if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+	if (isDraft(note)) return '';
+	throw new Error(
+		`content/${note.file} needs a \`date:\` (YYYY-MM-DD) in its frontmatter. The Article template fills this in for you.`
+	);
+}
+
+/* ── glossary ────────────────────────────────────────────────────────── */
+
+function glossaryEntry(note: Note) {
+	const term = str(note.data.term) ?? note.name;
+	const definition = str(note.data.definition) ?? firstParagraph(note.body);
+	if (!definition) {
+		throw new Error(`content/${note.file} is a glossary term with no definition. Write it as the note's first paragraph.`);
+	}
+	return { term, definition };
+}
+
+/* ── articles ────────────────────────────────────────────────────────── */
+
+function articleSummary(note: Note): ArticleSummary {
+	const projectNote = (() => {
+		const target = unwrapLink(note.data.project);
+		if (!target) return undefined;
+		const p = noteFor(target);
+		if (!p || p.kind !== 'project') {
+			if (dev) console.warn(`[content] content/${note.file}: project "${target}" doesn't match a project note.`);
+			return undefined;
+		}
+		return p;
+	})();
+
+	return {
+		slug: note.slug,
+		title: str(note.data.title) ?? note.name,
+		date: dateOf(note),
+		description: str(note.data.description) ?? truncate(firstParagraph(note.body) ?? ''),
+		draft: isDraft(note),
+		project: projectNote
+			? { slug: projectNote.slug, name: str(projectNote.data.name) ?? projectNote.name }
+			: undefined
+	};
+}
+
+const articleNotes = () => notes.filter((n) => n.kind === 'article');
+
+/** Newest first; undated drafts float to the top in dev. */
+export function listArticles(): ArticleSummary[] {
+	return articleNotes()
+		.map(articleSummary)
+		.sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'));
+}
+
+export async function getArticle(slug: string) {
+	const note = articleNotes().find((n) => n.slug === slug);
+	if (!note) error(404, 'Article not found');
+	return { meta: articleSummary(note), ...(await render(note)) };
+}
+
+/* ── projects ────────────────────────────────────────────────────────── */
+
+function projectImage(value: unknown): string | undefined {
+	const target = unwrapLink(value);
+	if (!target) return undefined;
+	if (/^https?:\/\//.test(target)) return target;
+	const attachment = attachmentByName.get(path.basename(target).toLowerCase());
+	return attachment ? attachmentHref(attachment) : undefined;
+}
+
+/** Folder names in content/skills/, lowercased. */
+const skillNames = new Set(
+	Object.keys(import.meta.glob('/content/skills/*/logo.svg')).map((p) =>
+		p.split('/').at(-2)!.toLowerCase()
+	)
+);
+
+function projectSummary(note: Note): ProjectSummary {
+	const skills = Array.isArray(note.data.skills)
+		? note.data.skills.map(unwrapLink).filter((s): s is string => !!s)
+		: [];
+	for (const skill of skills) {
+		if (dev && !skillNames.has(skill.toLowerCase())) {
+			console.warn(
+				`[content] content/${note.file}: skill "${skill}" has no content/skills/${skill}/logo.svg, so it won't show.`
+			);
+		}
+	}
+
+	return {
+		slug: note.slug,
+		name: str(note.data.name) ?? note.name,
+		description: str(note.data.description) ?? truncate(firstParagraph(note.body) ?? ''),
+		url: str(note.data.url),
+		repo: str(note.data.repo),
+		image: projectImage(note.data.image),
+		skills,
+		featured: note.data.featured === true,
+		draft: isDraft(note)
+	};
+}
+
+const projectNotes = () => notes.filter((n) => n.kind === 'project');
+
+export function listProjects(): ProjectSummary[] {
+	return projectNotes()
+		.map(projectSummary)
+		.sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
+}
+
+export async function getProject(slug: string) {
+	const note = projectNotes().find((n) => n.slug === slug);
+	if (!note) error(404, 'Project not found');
+	const meta = projectSummary(note);
+	const articles = listArticles().filter((a) => a.project?.slug === meta.slug);
+	return { meta, articles, ...(await render(note)) };
+}
+
+/* ── standalone pages (content/about.md) ─────────────────────────────── */
+
+export async function getPage(name: string) {
+	const note = notes.find((n) => n.kind === 'page' && n.name.toLowerCase() === name.toLowerCase());
+	return note ? render(note) : undefined;
+}

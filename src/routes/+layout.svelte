@@ -9,18 +9,17 @@
 	import SidebarNav from '$lib/components/SidebarNav.svelte';
 	import ScrollProgress from '$lib/components/ScrollProgress.svelte';
 	import Footer from '$lib/components/Footer.svelte';
-	import TopbarNav from '$lib/components/TopbarNav.svelte';
 	import LoadingPage from '$lib/components/LoadingPage.svelte';
+	import { INTRO_SEEN_KEY, markAppReady } from '$lib/loading';
+	import { site } from '$lib/site';
 
 	let { children } = $props();
 
-	let loading = $state(true);
+	// The intro counter only plays on the first visit to the home page in a
+	// session. Anyone landing on an article (or coming back) gets the page at once.
+	// app.html hides the prerendered overlay before first paint for repeat visits.
+	let loading = $state(page.url.pathname === '/');
 	let smoother: ScrollSmoother | undefined;
-
-	// Lock scrolling while the loading screen covers the page.
-	$effect(() => {
-		// smoother?.paused(loading);
-	});
 
 	let cleanupFooterSequence: (() => void) | undefined;
 
@@ -45,8 +44,16 @@
 	}
 
 	onMount(() => {
+		if (loading && !sessionStorage.getItem(INTRO_SEEN_KEY)) {
+			sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+		} else {
+			loading = false;
+			markAppReady();
+		}
+	});
+
+	onMount(() => {
 		smoother = ScrollSmoother.create({ smooth: 1.5, effects: true });
-		// smoother.paused(loading);
 		ScrollTrigger.refresh();
 
 		setupFooterSequence();
@@ -98,8 +105,21 @@
 </script>
 
 <svelte:head>
-	<title>{page.data.title ?? 'Ben M.'}</title>
+	<title>{page.data.title ?? site.name}</title>
+	<meta name="description" content={page.data.description ?? site.description} />
+	<link rel="canonical" href={site.url + page.url.pathname} />
 	<link rel="icon" href={favicon} />
+	<link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+	<!-- Link previews (LinkedIn, Discord, Slack, …) -->
+	<meta property="og:site_name" content={site.name} />
+	<meta property="og:title" content={page.data.ogTitle ?? page.data.title ?? site.name} />
+	<meta property="og:description" content={page.data.description ?? site.description} />
+	<meta property="og:url" content={site.url + page.url.pathname} />
+	<meta property="og:type" content={page.data.ogType ?? 'website'} />
+	{#if page.data.publishedTime}
+		<meta property="article:published_time" content={page.data.publishedTime} />
+	{/if}
+	<meta name="twitter:card" content="summary" />
 </svelte:head>
 
 {#if loading}
@@ -109,14 +129,12 @@
 {#if !loading}
 	<ScrollProgress />
 {/if}
-<!-- <TopbarNav /> -->
 <SidebarNav />
 <div id="smooth-wrapper">
 	<div id="smooth-content">
 		<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
 			{@render children()}
 		</main>
-		<!-- <div class="h-[10vh]"></div> -->
 		<Footer />
 	</div>
 </div>

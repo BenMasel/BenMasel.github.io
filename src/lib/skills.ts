@@ -102,13 +102,13 @@ function extractAccentColor(svg: string): string {
 	return hslToHex(best.h, s, l);
 }
 
-const svgSources = import.meta.glob('/my/skills/*/logo.svg', {
+const svgSources = import.meta.glob('/content/skills/*/logo.svg', {
 	eager: true,
 	query: '?raw',
 	import: 'default'
 }) as Record<string, string>;
 
-const svgUrls = import.meta.glob('/my/skills/*/logo.svg', {
+const svgUrls = import.meta.glob('/content/skills/*/logo.svg', {
 	eager: true,
 	query: '?url',
 	import: 'default'
@@ -122,3 +122,9 @@ export const skills: Skill[] = Object.entries(svgSources)
 		return { name, src: svgUrls[path], color: extractAccentColor(raw) };
 	})
 	.sort((a, b) => a.name.localeCompare(b.name));
+
+/** Case-insensitive lookup by folder name, as used in a project's `skills:` list. */
+export function findSkill(name: string): Skill | undefined {
+	const key = name.toLowerCase();
+	return skills.find((s) => s.name.toLowerCase() === key);
+}
