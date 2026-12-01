@@ -1,5 +1,4 @@
 ---
-title: Designing my corner of the internet
 date: 2026-07-07
 description: Notes on my designspirations.
 ---

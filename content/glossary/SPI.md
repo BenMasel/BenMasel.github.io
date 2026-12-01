@@ -1,4 +1,1 @@
----
-term: SPI
-definition: Serial Peripheral Interface
----
+Serial Peripheral Interface

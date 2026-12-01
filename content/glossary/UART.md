@@ -1,4 +1,1 @@
----
-term: UART
-definition: Universal Asynchronous Receiver-Transmitter
----
+Universal Asynchronous Receiver-Transmitter

@@ -1,4 +1,1 @@
----
-term: I2C
-definition: Inter-Integrated Circuit
----
+Inter-Integrated Circuit
