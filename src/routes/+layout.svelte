@@ -11,6 +11,7 @@
 	import Footer from '$lib/components/Footer.svelte';
 	import LoadingPage from '$lib/components/LoadingPage.svelte';
 	import { INTRO_SEEN_KEY, markAppReady } from '$lib/loading';
+	import { site } from '$lib/site';
 
 	let { children } = $props();
 
@@ -104,8 +105,21 @@
 </script>
 
 <svelte:head>
-	<title>{page.data.title ?? 'Ben M.'}</title>
+	<title>{page.data.title ?? site.name}</title>
+	<meta name="description" content={page.data.description ?? site.description} />
+	<link rel="canonical" href={site.url + page.url.pathname} />
 	<link rel="icon" href={favicon} />
+	<link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+	<!-- Link previews (LinkedIn, Discord, Slack, …) -->
+	<meta property="og:site_name" content={site.name} />
+	<meta property="og:title" content={page.data.ogTitle ?? page.data.title ?? site.name} />
+	<meta property="og:description" content={page.data.description ?? site.description} />
+	<meta property="og:url" content={site.url + page.url.pathname} />
+	<meta property="og:type" content={page.data.ogType ?? 'website'} />
+	{#if page.data.publishedTime}
+		<meta property="article:published_time" content={page.data.publishedTime} />
+	{/if}
+	<meta name="twitter:card" content="summary" />
 </svelte:head>
 
 {#if loading}

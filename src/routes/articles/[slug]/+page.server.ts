@@ -5,5 +5,12 @@ export const entries: EntryGenerator = () => listArticles().map(({ slug }) => ({
 
 export const load: PageServerLoad = async ({ params }) => {
 	const article = await getArticle(params.slug);
-	return { ...article, title: `${article.meta.title} — Ben M.` };
+	return {
+		...article,
+		title: `${article.meta.title} — Ben M.`,
+		ogTitle: article.meta.title,
+		description: article.meta.description,
+		ogType: 'article',
+		publishedTime: article.meta.date || undefined
+	};
 };

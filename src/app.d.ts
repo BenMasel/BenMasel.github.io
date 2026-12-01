@@ -4,7 +4,14 @@ declare global {
 	namespace App {
 		// interface Error {}
 		// interface Locals {}
-		// interface PageData {}
+		/** Optional per-page <head> metadata, read by the root layout. */
+		interface PageData {
+			title?: string;
+			ogTitle?: string;
+			description?: string;
+			ogType?: 'website' | 'article';
+			publishedTime?: string;
+		}
 		// interface PageState {}
 		// interface Platform {}
 	}

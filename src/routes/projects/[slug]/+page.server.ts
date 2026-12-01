@@ -5,5 +5,10 @@ export const entries: EntryGenerator = () => listProjects().map(({ slug }) => ({
 
 export const load: PageServerLoad = async ({ params }) => {
 	const project = await getProject(params.slug);
-	return { ...project, title: `${project.meta.name} — Ben M.` };
+	return {
+		...project,
+		title: `${project.meta.name} — Ben M.`,
+		ogTitle: project.meta.name,
+		description: project.meta.description
+	};
 };
