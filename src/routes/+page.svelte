@@ -10,7 +10,7 @@
 	let { data } = $props();
 </script>
 
-<div class="z-20 min-h-[70vh] flex flex-col justify-between pb-16">
+<div class="z-20 mb-24">
 	<h1 use:splitFadeInLines data-speed="1" class="text-4xl tracking-tighter">
 		Electrical Engineering and Computer Science student.
 	</h1>
