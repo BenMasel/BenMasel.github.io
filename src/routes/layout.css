@@ -59,3 +59,8 @@ html {
 ::-webkit-scrollbar-thumb {
 	background: #222;
 }
+
+/* Set by app.html when the intro already played this session (see +layout.svelte). */
+html.intro-seen [data-intro] {
+	display: none;
+}

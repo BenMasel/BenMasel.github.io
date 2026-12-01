@@ -10,10 +10,14 @@
 	import ScrollProgress from '$lib/components/ScrollProgress.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import LoadingPage from '$lib/components/LoadingPage.svelte';
+	import { INTRO_SEEN_KEY, markAppReady } from '$lib/loading';
 
 	let { children } = $props();
 
-	let loading = $state(true);
+	// The intro counter only plays on the first visit to the home page in a
+	// session. Anyone landing on an article (or coming back) gets the page at once.
+	// app.html hides the prerendered overlay before first paint for repeat visits.
+	let loading = $state(page.url.pathname === '/');
 	let smoother: ScrollSmoother | undefined;
 
 	let cleanupFooterSequence: (() => void) | undefined;
@@ -37,6 +41,15 @@
 
 		cleanupFooterSequence = footerSequence(footer, exits).destroy;
 	}
+
+	onMount(() => {
+		if (loading && !sessionStorage.getItem(INTRO_SEEN_KEY)) {
+			sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+		} else {
+			loading = false;
+			markAppReady();
+		}
+	});
 
 	onMount(() => {
 		smoother = ScrollSmoother.create({ smooth: 1.5, effects: true });

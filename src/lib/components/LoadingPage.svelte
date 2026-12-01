@@ -48,6 +48,7 @@
 
 <div
 	bind:this={root}
+	data-intro
 	class="fixed inset-0 z-50 flex items-center justify-center bg-white dark:bg-black"
 >
 	<span bind:this={counter} class="font-mono text-6xl tabular-nums">000</span>
