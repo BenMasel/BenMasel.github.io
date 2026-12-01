@@ -10,7 +10,7 @@
 </header>
 
 <div class="border-t border-line">
-	{#each data.projects as project (project.id)}
+	{#each data.projects as project (project.slug)}
 		<ProjectCard {...project} />
 	{/each}
 </div>

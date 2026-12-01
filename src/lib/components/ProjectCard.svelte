@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolveRoute } from '$app/paths';
-	import type { Project } from '$lib/types';
+	import type { ProjectSummary } from '$lib/types';
 
-	let { id, name, description }: Project = $props();
+	let { slug, name, description }: ProjectSummary = $props();
 </script>
 
 <a
-	href={resolveRoute('/projects/[slug]', { slug: id })}
+	href={resolveRoute('/projects/[slug]', { slug })}
 	class="group block py-5 border-b border-line hover:border-line-hover transition-colors"
 >
 	<div class="flex items-baseline gap-2">

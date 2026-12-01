@@ -11,11 +11,6 @@
 
 <div class="border-t border-line">
 	{#each data.articles as article (article.slug)}
-		<ArticleCard
-			title={article.title}
-			date={article.date}
-			slug={article.slug}
-			description={article.description}
-		/>
+		<ArticleCard {...article} />
 	{/each}
 </div>

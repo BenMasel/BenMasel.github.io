@@ -1,22 +1,28 @@
-export interface ProjectMeta {
-	name: string;
-	description: string;
-	image: string;
-	url?: string;
-	skills?: string[]; // Skill slugs
-}
-
-export interface Project extends ProjectMeta {
-	id: string;
-}
-
-export interface ArticleMeta {
+export interface ArticleSummary {
+	slug: string;
 	title: string;
+	/** YYYY-MM-DD; empty only for undated drafts in dev. */
 	date: string;
 	description?: string;
-	project?: string;
+	draft: boolean;
+	project?: { slug: string; name: string };
 }
 
-export interface Article extends ArticleMeta {
+export interface ProjectSummary {
 	slug: string;
+	name: string;
+	description?: string;
+	url?: string;
+	repo?: string;
+	image?: string;
+	/** Names matching folders in `content/skills/`. */
+	skills: string[];
+	featured: boolean;
+	draft: boolean;
+}
+
+export interface GlossaryEntry {
+	number: number;
+	term: string;
+	definition: string;
 }

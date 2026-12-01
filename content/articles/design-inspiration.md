@@ -12,11 +12,11 @@ This will not (necessarily) be coherent, but what it will be is unapologetically
 
 So if you're here for some reason. Wtf. What are you doing with your time.
 
-[UART](UART.md)
+[[UART]]
 
-vs [SPI](SPI.md)
+vs [[SPI]]
 
-blalbalbal [I2C](I2C.md)
+blalbalbal [[I2C]]
 
 Fieldguide
 

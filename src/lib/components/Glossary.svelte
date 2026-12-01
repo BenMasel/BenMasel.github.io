@@ -1,12 +1,8 @@
 <script lang="ts">
-	interface Entry {
-		number: number;
-		term: string;
-		definition: string;
-	}
+	import type { GlossaryEntry } from '$lib/types';
 
 	interface Props {
-		entries: Entry[];
+		entries: GlossaryEntry[];
 	}
 
 	let { entries }: Props = $props();

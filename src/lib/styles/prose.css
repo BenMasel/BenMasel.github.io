@@ -120,3 +120,47 @@
 	left: 0;
 	color: var(--color-dim);
 }
+
+/* ── glossary tooltips (markup from the markdown pipeline, motion from glossaryTooltips) ── */
+
+.prose .inline-label {
+	position: relative;
+	cursor: pointer;
+	display: inline;
+}
+
+.prose .term-text {
+	border-bottom: 1px dotted var(--color-dim);
+}
+
+.prose .term-number {
+	font-size: 0.6em;
+	vertical-align: super;
+	margin-left: 0.1em;
+	color: var(--color-muted);
+}
+
+.prose .tooltip-popup {
+	position: absolute;
+	left: 0;
+	top: 0;
+	pointer-events: none;
+	width: max-content;
+	max-width: 18rem;
+	line-height: 1.5;
+	font-size: 0.8em;
+	color: var(--color-muted);
+	background: #0e0e0e;
+	border: 1px solid #222;
+	border-radius: 10px;
+	padding: 0.25em 0.6em;
+	z-index: 9999;
+	opacity: 0;
+	will-change: transform, opacity;
+}
+
+.prose img {
+	max-width: 100%;
+	height: auto;
+	margin: 1.5rem 0;
+}

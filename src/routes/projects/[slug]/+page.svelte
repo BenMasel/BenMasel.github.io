@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolveRoute } from '$app/paths';
+	import { glossaryTooltips } from '$lib/actions/glossaryTooltips';
+	import Glossary from '$lib/components/Glossary.svelte';
 	import '$lib/styles/prose.css';
 
 	let { data } = $props();
@@ -16,14 +18,14 @@
 
 <header class="mb-10">
 	<h1 class="text-[#e0e0e0] text-xl font-normal leading-snug">
-		{data.metadata.name}
+		{data.meta.name}
 	</h1>
-	{#if data.metadata.description}
-		<p class="mt-2 text-xs text-dim leading-relaxed">{data.metadata.description}</p>
+	{#if data.meta.description}
+		<p class="mt-2 text-xs text-dim leading-relaxed">{data.meta.description}</p>
 	{/if}
-	{#if data.metadata.url}
+	{#if data.meta.url}
 		<a
-			href={data.metadata.url}
+			href={data.meta.url}
 			target="_blank"
 			rel="noopener noreferrer"
 			class="mt-2 inline-block text-xs text-meta hover:text-accent transition-colors"
@@ -34,6 +36,11 @@
 	<div class="mt-8 border-t border-line"></div>
 </header>
 
-<article class="prose">
-	<data.component />
-</article>
+{#key data.meta.slug}
+	<article class="prose" use:glossaryTooltips>
+		{@html data.html}
+		{#if data.glossary.length}
+			<Glossary entries={data.glossary} />
+		{/if}
+	</article>
+{/key}
