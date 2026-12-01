@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolveRoute } from '$app/paths';
+	import type { Pathname } from '$app/types';
 
-	const navLinks: [string, string][] = [
+	const navLinks: [Pathname, string][] = [
 		['/', 'About'],
 		['/articles', 'Articles'],
 		['/projects', 'Projects']

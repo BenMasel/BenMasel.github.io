@@ -1,8 +1,8 @@
-export interface NavLink {
-	text: string;
-	href: string;
-	external?: boolean;
-}
+import type { Pathname } from '$app/types';
+
+export type NavLink =
+	| { text: string; href: Pathname; external?: false }
+	| { text: string; href: string; external: true };
 
 export interface NavGroup {
 	label: string;
@@ -10,7 +10,7 @@ export interface NavGroup {
 }
 
 export interface NavConfig {
-	primary: NavLink[];
+	primary: { text: string; href: Pathname }[];
 	groups: NavGroup[];
 }
 

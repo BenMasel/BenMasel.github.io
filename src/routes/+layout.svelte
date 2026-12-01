@@ -9,18 +9,12 @@
 	import SidebarNav from '$lib/components/SidebarNav.svelte';
 	import ScrollProgress from '$lib/components/ScrollProgress.svelte';
 	import Footer from '$lib/components/Footer.svelte';
-	import TopbarNav from '$lib/components/TopbarNav.svelte';
 	import LoadingPage from '$lib/components/LoadingPage.svelte';
 
 	let { children } = $props();
 
 	let loading = $state(true);
 	let smoother: ScrollSmoother | undefined;
-
-	// Lock scrolling while the loading screen covers the page.
-	$effect(() => {
-		// smoother?.paused(loading);
-	});
 
 	let cleanupFooterSequence: (() => void) | undefined;
 
@@ -46,7 +40,6 @@
 
 	onMount(() => {
 		smoother = ScrollSmoother.create({ smooth: 1.5, effects: true });
-		// smoother.paused(loading);
 		ScrollTrigger.refresh();
 
 		setupFooterSequence();
@@ -109,14 +102,12 @@
 {#if !loading}
 	<ScrollProgress />
 {/if}
-<!-- <TopbarNav /> -->
 <SidebarNav />
 <div id="smooth-wrapper">
 	<div id="smooth-content">
 		<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
 			{@render children()}
 		</main>
-		<!-- <div class="h-[10vh]"></div> -->
 		<Footer />
 	</div>
 </div>
