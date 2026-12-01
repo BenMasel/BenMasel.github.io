@@ -7,3 +7,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Obsidian vault content is authored in Obsidian, not formatted by prettier
+/content/

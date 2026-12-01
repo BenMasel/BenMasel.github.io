@@ -4,8 +4,8 @@ import type { ProjectMeta } from '$lib/types';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params }) => {
-	const modules = import.meta.glob('/my/projects/*.md');
-	const mod = modules[`/my/projects/${params.slug}.md`];
+	const modules = import.meta.glob('/content/projects/*.md');
+	const mod = modules[`/content/projects/${params.slug}.md`];
 
 	if (!mod) error(404, 'Project not found');
 

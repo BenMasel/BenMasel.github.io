@@ -2,7 +2,7 @@ import type { Article, ArticleMeta } from '$lib/types';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = () => {
-	const modules = import.meta.glob('/my/articles/*.md', { eager: true });
+	const modules = import.meta.glob('/content/articles/*.md', { eager: true });
 
 	const articles: Article[] = Object.entries(modules)
 		.map(([path, mod]) => {

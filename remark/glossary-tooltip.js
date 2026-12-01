@@ -3,7 +3,7 @@ import path from 'node:path';
 import { visit } from 'unist-util-visit';
 import { parse as parseYaml } from 'yaml';
 
-const glossaryDir = path.resolve('my/glossary');
+const glossaryDir = path.resolve('content/glossary');
 
 /** @typedef {{ term: string, definition: string }} GlossaryEntry */
 

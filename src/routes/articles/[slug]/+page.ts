@@ -4,8 +4,8 @@ import type { ArticleMeta } from '$lib/types';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ params }) => {
-	const modules = import.meta.glob('/my/articles/*.md');
-	const mod = modules[`/my/articles/${params.slug}.md`];
+	const modules = import.meta.glob('/content/articles/*.md');
+	const mod = modules[`/content/articles/${params.slug}.md`];
 
 	if (!mod) error(404, 'Article not found');
 
