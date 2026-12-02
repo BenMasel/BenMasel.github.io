@@ -8,7 +8,7 @@ export const GET = () => {
 	const items = vault
 		.listArticles()
 		.map((a) => {
-			const link = `${site.url}/articles/${a.slug}`;
+			const link = `${site.url}${a.href}`;
 			return `
 		<item>
 			<title>${escapeHtml(a.title)}</title>

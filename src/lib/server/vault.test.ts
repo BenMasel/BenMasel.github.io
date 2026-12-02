@@ -152,7 +152,11 @@ describe('Articles and Projects', () => {
 			'projects/xStendig.md': md({ name: 'xStendig calendar' }),
 			'articles/Build log.md': article('2025-01-01', 'x', { project: '[[xStendig]]' })
 		});
-		expect(v.listArticles()[0].project).toEqual({ slug: 'xstendig', name: 'xStendig calendar' });
+		expect(v.listArticles()[0].project).toEqual({
+			slug: 'xstendig',
+			name: 'xStendig calendar',
+			href: '/projects/xstendig'
+		});
 		const project = await v.getProject('xstendig');
 		expect(project?.articles.map((a) => a.title)).toEqual(['Build log']);
 	});
@@ -285,7 +289,13 @@ describe('Study notes and Topics', () => {
 			'notes/Rust/Ownership.md': md()
 		});
 		expect(v.listTopics()).toEqual([
-			{ slug: 'rust', name: 'Rust', description: 'Notes from learning Rust.', count: 1 }
+			{
+				slug: 'rust',
+				href: '/notes/rust',
+				name: 'Rust',
+				description: 'Notes from learning Rust.',
+				count: 1
+			}
 		]);
 		const topic = await v.getTopic('rust');
 		expect(topic?.html).toContain('Notes from learning Rust.');
@@ -327,6 +337,64 @@ describe('Study notes and Topics', () => {
 			'notes/Rust/Ownership.md': md()
 		});
 		expect((await full.getArticle('a'))?.html).toContain('href="/notes/rust"');
+	});
+});
+
+describe('hrefs', () => {
+	/** The href a wikilink to `target` gets, read from a rendered Article. */
+	const linkHref = async (sources: Record<string, string>, target: string) => {
+		const v = vault({ ...sources, 'articles/Linker.md': article('2000-01-01', `[[${target}]]`) });
+		return (await v.getArticle('linker'))?.html.match(/href="([^"]+)"/)?.[1];
+	};
+
+	const sources = {
+		'articles/UART vs SPI.md': article(),
+		'projects/xStendig.md': md(),
+		'notes/Rust/Rust.md': md({}, 'Intro.'),
+		'notes/Rust/Ownership.md': md()
+	};
+
+	test('every summary href is where a wikilink to that note goes', async () => {
+		const v = vault(sources);
+		const article_ = v.listArticles().find((a) => a.title === 'UART vs SPI')!;
+		const [project] = v.listProjects();
+		const [topic] = v.listTopics();
+		const [note] = v.listStudyNotes();
+
+		expect([article_.href, project.href, topic.href, note.href]).toEqual([
+			'/articles/uart-vs-spi',
+			'/projects/xstendig',
+			'/notes/rust',
+			'/notes/rust/ownership'
+		]);
+		expect(await linkHref(sources, 'UART vs SPI')).toBe(article_.href);
+		expect(await linkHref(sources, 'xStendig')).toBe(project.href);
+		expect(await linkHref(sources, 'Rust')).toBe(topic.href);
+		expect(await linkHref(sources, 'Ownership')).toBe(note.href);
+	});
+
+	test('a slug: in frontmatter changes the href', () => {
+		const v = vault({ 'articles/UART vs SPI.md': article('2025-01-01', 'x', { slug: 'serial' }) });
+		expect(v.listArticles()[0].href).toBe('/articles/serial');
+	});
+
+	test("a Topic intro's slug: moves the Topic and its Study notes", async () => {
+		const v = vault({ 'notes/C++/C++.md': md({ slug: 'cpp' }), 'notes/C++/Templates.md': md() });
+		expect(v.listTopics()[0].href).toBe('/notes/cpp');
+		expect(v.listStudyNotes()[0].href).toBe('/notes/cpp/templates');
+		expect((await v.getStudyNote('cpp', 'templates'))?.topic.href).toBe('/notes/cpp');
+	});
+
+	test("an Article's project and a Study note's neighbours carry their hrefs", async () => {
+		const v = vault({
+			'projects/xStendig.md': md(),
+			'articles/Build log.md': article('2025-01-01', 'x', { project: '[[xStendig]]' }),
+			'notes/Rust/Ownership.md': md({ order: 1 }),
+			'notes/Rust/Lifetimes.md': md({ order: 2 })
+		});
+		expect(v.listArticles()[0].project?.href).toBe('/projects/xstendig');
+		const first = await v.getStudyNote('rust', 'ownership');
+		expect(first?.next?.href).toBe('/notes/rust/lifetimes');
 	});
 });
 

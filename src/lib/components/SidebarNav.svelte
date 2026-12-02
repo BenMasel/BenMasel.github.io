@@ -10,8 +10,8 @@
 
 	interface Listing {
 		count: number;
-		/** Slugs of the first few entries, shown when the section is open. */
-		recent?: string[];
+		/** The first few entries, shown when the section is open; labelled by slug. */
+		recent?: { slug: string; href: string }[];
 	}
 
 	let {
@@ -77,12 +77,6 @@
 
 	const menuButtonClass =
 		'rounded border border-white/10 bg-[#080808]/80 px-2 py-0.5 text-dim backdrop-blur transition-colors hover:border-accent/40 hover:text-accent';
-
-	function childHref(section: NavEntry['listing'], slug: string) {
-		if (section === 'articles') return resolveRoute('/articles/[slug]', { slug });
-		if (section === 'projects') return resolveRoute('/projects/[slug]', { slug });
-		throw new Error(`The ${section} listing has no child pages to expand.`);
-	}
 </script>
 
 {#snippet tree(textClass: string, inMenu: boolean)}
@@ -119,8 +113,7 @@
 					</a>
 					{#if active && recent.length}
 						<ul>
-							{#each recent as slug, j (slug)}
-								{@const href = childHref(entry.listing, slug)}
+							{#each recent as { slug, href }, j (href)}
 								<li>
 									<a
 										{href}

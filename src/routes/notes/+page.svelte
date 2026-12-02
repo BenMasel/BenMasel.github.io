@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { resolveRoute } from '$app/paths';
-
 	let { data } = $props();
 </script>
 
@@ -15,7 +13,7 @@
 <div class="border-t border-line">
 	{#each data.topics as topic (topic.slug)}
 		<a
-			href={resolveRoute('/notes/[topic]', { topic: topic.slug })}
+			href={topic.href}
 			class="group block border-b border-line py-5 transition-colors hover:border-line-hover"
 		>
 			<div class="flex items-baseline gap-2">

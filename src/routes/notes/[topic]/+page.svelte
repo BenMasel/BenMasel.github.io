@@ -40,7 +40,7 @@
 <div class="border-t border-line">
 	{#each data.notes as note (note.slug)}
 		<a
-			href={resolveRoute('/notes/[topic]/[slug]', { topic: note.topicSlug, slug: note.slug })}
+			href={note.href}
 			class="group block border-b border-line py-5 transition-colors hover:border-line-hover"
 		>
 			<div class="flex items-baseline gap-2">
