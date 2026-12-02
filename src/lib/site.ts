@@ -2,7 +2,7 @@
 export const site = {
 	url: 'https://benmasel.github.io',
 	name: 'Ben Masel',
-	description: 'I build hardware, software, and the bits in between.',
+	description: 'Learning to build hardware, software, and the bits in between.',
 	/** External profiles, shown in the hero, sidebar and footer. */
 	links: [
 		{ text: 'GitHub', href: 'https://github.com/benmasel' },

@@ -21,4 +21,6 @@ Fieldguide
 
 Inspirations:
 - https://stripe.dev/blog
+- https://www.makingsoftware.com/ by Dan Hollick
+- https://lukebaffait.fr/
 - https://op.al/ - I like their footer... simple minimalist vibe I see a lot
