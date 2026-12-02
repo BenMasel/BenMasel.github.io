@@ -74,6 +74,9 @@ interface KindSpec {
 	grouped?: { noun: string; example: string };
 }
 
+/** A Topic's page; its Study notes sit beneath it. */
+const topicHref = (topicSlug: string) => `/notes/${topicSlug}`;
+
 /*
  * Every kind of note, keyed by kind. Adding a kind is a row here plus its
  * routes. Hrefs must be unique across all notes (checked in createVault).
@@ -93,9 +96,9 @@ const KINDS = {
 		// exists once the topic has a Study note.
 		href: (n, topics) =>
 			!isIntro(n)
-				? `/notes/${topics.slug(n.group!)}/${n.slug}`
+				? `${topicHref(topics.slug(n.group!))}/${n.slug}`
 				: topics.hasStudyNotes(n.group!)
-					? `/notes/${topics.slug(n.group!)}`
+					? topicHref(topics.slug(n.group!))
 					: undefined,
 		grouped: { noun: 'Study note with no topic', example: 'content/notes/Rust/' }
 	},
@@ -338,6 +341,9 @@ export function createVault(inputs: VaultInputs) {
 		notes.map((n) => [n, (KINDS[n.kind] as KindSpec).href?.(n, topicIndex)])
 	);
 
+	/** The page a note becomes, for kinds that always have one. */
+	const pageHref = (note: Note) => hrefs.get(note)!;
+
 	{
 		const seen = new Map<string, Note>();
 		for (const [note, href] of hrefs) {
@@ -438,6 +444,7 @@ export function createVault(inputs: VaultInputs) {
 			note,
 			{
 				slug: note.slug,
+				href: pageHref(note),
 				name: str(note.data.name) ?? note.name,
 				description: descriptionOf(note),
 				url: str(note.data.url),
@@ -474,11 +481,14 @@ export function createVault(inputs: VaultInputs) {
 				note,
 				{
 					slug: note.slug,
+					href: pageHref(note),
 					title: str(note.data.title) ?? note.name,
 					date: dateOf(note),
 					description: descriptionOf(note),
 					draft: isDraft(note),
-					project: project ? { slug: project.slug, name: project.name } : undefined
+					project: project
+						? { slug: project.slug, name: project.name, href: project.href }
+						: undefined
 				}
 			];
 		})
@@ -546,6 +556,7 @@ export function createVault(inputs: VaultInputs) {
 				.map((note) => {
 					const summary: StudyNoteSummary = {
 						slug: note.slug,
+						href: pageHref(note),
 						title: note.name,
 						topic,
 						topicSlug: topicIndex.slug(topic),
@@ -559,6 +570,7 @@ export function createVault(inputs: VaultInputs) {
 				.sort(byReadingOrder);
 			const summary: TopicSummary = {
 				slug: topicIndex.slug(topic),
+				href: topicHref(topicIndex.slug(topic)),
 				name: topic,
 				description: intro ? descriptionOf(intro) || undefined : undefined,
 				count: entries.length
@@ -568,7 +580,13 @@ export function createVault(inputs: VaultInputs) {
 		.filter((t) => t.notes.length);
 
 	const topicSummaries = topics.map(
-		({ slug, name, description, count }): TopicSummary => ({ slug, name, description, count })
+		({ slug, href, name, description, count }): TopicSummary => ({
+			slug,
+			href,
+			name,
+			description,
+			count
+		})
 	);
 	const studyNoteSummaries = topics.flatMap((t) => t.notes.map(withoutNote));
 
@@ -638,7 +656,7 @@ export function createVault(inputs: VaultInputs) {
 			const { note, ...meta } = topic.notes[index];
 			return {
 				meta,
-				topic: { slug: topic.slug, name: topic.name },
+				topic: { slug: topic.slug, name: topic.name, href: topic.href },
 				previous: index > 0 ? list[index - 1] : undefined,
 				next: list[index + 1],
 				...(await render(note))

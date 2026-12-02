@@ -10,11 +10,11 @@ export const GET = () => {
 		{ path: '/projects' },
 		{ path: '/notes' },
 		{ path: '/cv' },
-		...vault.listArticles().map((a) => ({ path: `/articles/${a.slug}`, lastmod: a.date })),
-		...vault.listProjects().map((p) => ({ path: `/projects/${p.slug}` })),
-		...vault.listTopics().map((t) => ({ path: `/notes/${t.slug}` })),
+		...vault.listArticles().map((a) => ({ path: a.href, lastmod: a.date })),
+		...vault.listProjects().map((p) => ({ path: p.href })),
+		...vault.listTopics().map((t) => ({ path: t.href })),
 		...vault.listStudyNotes().map((n) => ({
-			path: `/notes/${n.topicSlug}/${n.slug}`,
+			path: n.href,
 			lastmod: n.updated
 		}))
 	];

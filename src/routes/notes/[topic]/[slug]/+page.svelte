@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolveRoute } from '$app/paths';
 	import { demos } from '$lib/actions/demos';
 	import { glossaryTooltips } from '$lib/actions/glossaryTooltips';
 	import Glossary from '$lib/components/Glossary.svelte';
@@ -7,14 +6,11 @@
 	import '$lib/styles/prose.css';
 
 	let { data } = $props();
-
-	const noteHref = (note: { topicSlug: string; slug: string }) =>
-		resolveRoute('/notes/[topic]/[slug]', { topic: note.topicSlug, slug: note.slug });
 </script>
 
 <nav class="mb-12">
 	<a
-		href={resolveRoute('/notes/[topic]', { topic: data.topic.slug })}
+		href={data.topic.href}
 		class="text-xs tracking-wide text-[#383838] transition-colors hover:text-accent"
 	>
 		← /notes/{data.topic.slug}
@@ -49,17 +45,14 @@
 {#if data.previous || data.next}
 	<nav class="mt-16 flex justify-between gap-4 border-t border-line pt-5 text-xs">
 		{#if data.previous}
-			<a href={noteHref(data.previous)} class="text-meta transition-colors hover:text-accent">
+			<a href={data.previous.href} class="text-meta transition-colors hover:text-accent">
 				← {data.previous.title}
 			</a>
 		{:else}
 			<span></span>
 		{/if}
 		{#if data.next}
-			<a
-				href={noteHref(data.next)}
-				class="text-right text-meta transition-colors hover:text-accent"
-			>
+			<a href={data.next.href} class="text-right text-meta transition-colors hover:text-accent">
 				{data.next.title} →
 			</a>
 		{/if}

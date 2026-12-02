@@ -1,15 +1,19 @@
 export interface ArticleSummary {
 	slug: string;
+	/** The note's page, e.g. `/articles/uart-vs-spi`. Built by the Vault, like wikilinks. */
+	href: string;
 	title: string;
 	/** YYYY-MM-DD; empty only for undated drafts in dev. */
 	date: string;
 	description?: string;
 	draft: boolean;
-	project?: { slug: string; name: string };
+	project?: { slug: string; name: string; href: string };
 }
 
 export interface ProjectSummary {
 	slug: string;
+	/** The note's page, e.g. `/articles/uart-vs-spi`. Built by the Vault, like wikilinks. */
+	href: string;
 	name: string;
 	description?: string;
 	url?: string;
@@ -44,6 +48,8 @@ export interface Credential {
 /** One page in /notes; see GLOSSARY.md. */
 export interface StudyNoteSummary {
 	slug: string;
+	/** The note's page, e.g. `/articles/uart-vs-spi`. Built by the Vault, like wikilinks. */
+	href: string;
 	title: string;
 	/** The note's folder under `content/notes/`, verbatim. */
 	topic: string;
@@ -58,6 +64,8 @@ export interface StudyNoteSummary {
 
 export interface TopicSummary {
 	slug: string;
+	/** The Topic's page, e.g. `/notes/rust`. */
+	href: string;
 	/** The folder name under `content/notes/`, verbatim. */
 	name: string;
 	/** From the topic's intro note, if it has one. */

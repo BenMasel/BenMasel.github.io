@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { resolveRoute } from '$app/paths';
 	import type { ProjectSummary } from '$lib/types';
 	import SkillChips from './SkillChips.svelte';
 
-	let { slug, name, description, image, skills, draft }: ProjectSummary = $props();
+	let { href, name, description, image, skills, draft }: ProjectSummary = $props();
 </script>
 
 <a
-	href={resolveRoute('/projects/[slug]', { slug })}
+	{href}
 	class="group flex gap-4 py-5 border-b border-line hover:border-line-hover transition-colors"
 >
 	<div class="min-w-0 flex-1">

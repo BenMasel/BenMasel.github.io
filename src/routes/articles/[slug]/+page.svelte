@@ -32,9 +32,8 @@
 	{#if data.meta.project}
 		<p class="mt-2 text-xs text-meta">
 			Part of
-			<a
-				href={resolveRoute('/projects/[slug]', { slug: data.meta.project.slug })}
-				class="hover:text-accent transition-colors">{data.meta.project.name}</a
+			<a href={data.meta.project.href} class="hover:text-accent transition-colors"
+				>{data.meta.project.name}</a
 			>
 		</p>
 	{/if}
