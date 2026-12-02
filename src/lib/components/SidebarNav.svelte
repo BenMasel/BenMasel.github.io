@@ -3,6 +3,20 @@
 	import { resolveRoute } from '$app/paths';
 	import { nav } from '$lib/data/nav';
 	import SidebarLink from './SidebarLink.svelte';
+	import { blur } from '$lib/knobs';
+	import { navPresence, chromeVisibility } from '$lib/navPresence.svelte';
+
+	const visibility = $derived(
+		chromeVisibility(navPresence.hero, navPresence.footer, page.url.pathname === '/')
+	);
+	const hidden = $derived(visibility === 0);
+	// filter: none at full visibility — any filter value (even blur(0)) would
+	// break the backdrop-blur frosting.
+	const presenceStyle = $derived(
+		`opacity: ${visibility}; transform: translateX(${-60 * (1 - visibility)}px); ` +
+			`filter: ${visibility < 1 ? `blur(${blur.exit * (1 - visibility)}px)` : 'none'}; ` +
+			`pointer-events: ${visibility < 0.5 ? 'none' : 'auto'};`
+	);
 
 	function isActive(href: string): boolean {
 		if (href === '/') return page.url.pathname === '/';
@@ -12,7 +26,12 @@
 
 <svelte:window />
 
-<nav class="fixed top-0 left-0 h-screen w-40 border-r border-[#111] z-10">
+<nav
+	class="fixed top-0 left-0 h-screen w-40 border-r border-white/5 bg-[#080808]/70 backdrop-blur-2xl z-10"
+	style={presenceStyle}
+	inert={hidden}
+	aria-hidden={hidden}
+>
 	<div class="relative z-10 flex flex-col h-full px-6 py-8 overflow-y-auto">
 		<a href={resolveRoute('/')} class="mb-8 block w-fit">
 			<div class=" px-2 py-1 text-fg text-xl leading-tight tracking-tight">Ben M.</div>

@@ -34,13 +34,9 @@
 		const footer = document.querySelector<HTMLElement>('footer');
 		if (!footer) return;
 
-		const sidebar = document.querySelector<HTMLElement>('nav');
-		const scrollbar = document.querySelector<HTMLElement>('[data-scroll-progress]');
-		const exits: { node: HTMLElement; x?: number }[] = [];
-		if (sidebar) exits.push({ node: sidebar, x: -60 });
-		if (scrollbar) exits.push({ node: scrollbar, x: 0 });
-
-		cleanupFooterSequence = footerSequence(footer, exits).destroy;
+		// The sidebar and scroll-progress bar exit via navPresence, which
+		// footerSequence drives, so they aren't passed in here.
+		cleanupFooterSequence = footerSequence(footer).destroy;
 	}
 
 	onMount(() => {
@@ -131,7 +127,7 @@
 {/if}
 <SidebarNav />
 <div id="smooth-wrapper">
-	<div id="smooth-content">
+	<div id="smooth-content" class="relative">
 		<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
 			{@render children()}
 		</main>

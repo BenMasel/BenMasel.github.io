@@ -1,6 +1,7 @@
 import { gsap, SplitText } from '$lib/gsap';
 import { blur, blurFilter, duration, ease, scrub, stagger } from '$lib/knobs';
 import { appReady } from '$lib/loading';
+import { navPresence } from '$lib/navPresence.svelte';
 
 export function splitFadeInLines(node: HTMLElement) {
 	const headings = Array.from(node.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6'));
@@ -87,10 +88,7 @@ export function splitScrubIn(
 	};
 }
 
-export function footerSequence(
-	footer: HTMLElement,
-	exits: { node: HTMLElement; x?: number }[] = []
-) {
+export function footerSequence(footer: HTMLElement) {
 	const headings = Array.from(footer.querySelectorAll<HTMLElement>('.footer-heading'));
 	const names = Array.from(footer.querySelectorAll<HTMLElement>('.footer-name'));
 	const links = Array.from(footer.querySelectorAll<HTMLElement>('.fi'));
@@ -109,24 +107,22 @@ export function footerSequence(
 
 	tl.addLabel('enter');
 
-	exits.forEach(({ node, x = -60 }) => {
-		tl.to(
-			node,
-			{
-				x,
-				opacity: 0,
-				filter: blurFilter(blur.exit),
-				ease: ease.linear,
-				onStart: () => {
-					node.style.pointerEvents = 'none';
-				},
-				onReverseComplete: () => {
-					node.style.pointerEvents = '';
-				}
-			},
-			'enter'
-		);
-	});
+	// The sidebar and scroll-progress exits are expressed as navPresence.footer
+	// rather than direct tweens, because the home page's hero intro also
+	// controls their visibility.
+	const footerProgress = { value: 0 };
+	navPresence.footer = 0;
+	tl.to(
+		footerProgress,
+		{
+			value: 1,
+			ease: ease.linear,
+			onUpdate: () => {
+				navPresence.footer = footerProgress.value;
+			}
+		},
+		'enter'
+	);
 
 	tl.from(
 		nameSplits.flatMap((s) => s.chars),
@@ -149,16 +145,44 @@ export function footerSequence(
 			tl.scrollTrigger?.kill();
 			tl.kill();
 
-			// links and exit nodes are persistent elements (not SplitText-generated),
+			// links are persistent elements (not SplitText-generated),
 			// so unlike the splits above, killing the timeline leaves whatever inline
 			// styles GSAP last applied in place. Clear them so a rebuilt sequence
 			// (e.g. after a client-side navigation) starts from the true CSS baseline
 			// instead of animating from/to a stale rendered value.
 			if (links.length) gsap.set(links, { clearProps: 'all' });
-			exits.forEach(({ node }) => {
-				gsap.set(node, { clearProps: 'all' });
-				node.style.pointerEvents = '';
-			});
+			navPresence.footer = 0;
+		}
+	};
+}
+
+/**
+ * Home page only: scrubs navPresence.hero from 0 to 1 as the full-screen hero
+ * scrolls away, which brings the sidebar and scroll-progress bar in.
+ */
+export function heroNavSequence(hero: HTMLElement) {
+	const progress = { value: 0 };
+	navPresence.hero = 0;
+
+	const tween = gsap.to(progress, {
+		value: 1,
+		ease: ease.linear,
+		onUpdate: () => {
+			navPresence.hero = progress.value;
+		},
+		scrollTrigger: {
+			trigger: hero,
+			start: 'top top',
+			end: 'bottom 35%',
+			scrub: scrub.default
+		}
+	});
+
+	return {
+		destroy() {
+			tween.scrollTrigger?.kill();
+			tween.kill();
+			navPresence.hero = 0;
 		}
 	};
 }

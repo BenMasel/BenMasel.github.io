@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { gsap } from '$lib/gsap';
-	import { duration, ease } from '$lib/knobs';
+	import { page } from '$app/state';
+	import { blur, duration, ease } from '$lib/knobs';
+	import { chromeVisibility, navPresence } from '$lib/navPresence.svelte';
 
 	interface Section {
 		label: string;
@@ -10,6 +12,14 @@
 	let { sections = [] as Section[] }: { sections?: Section[] } = $props();
 
 	let currentLabel = $state('');
+
+	const visibility = $derived(
+		chromeVisibility(navPresence.hero, navPresence.footer, page.url.pathname === '/')
+	);
+	const presenceStyle = $derived(
+		`opacity: ${visibility}; ` +
+			`filter: ${visibility < 1 ? `blur(${blur.exit * (1 - visibility)}px)` : 'none'};`
+	);
 
 	function scrollbar(trackEl: HTMLElement) {
 		const fillEl = trackEl.querySelector('.scrollbar-fill') as HTMLElement;
@@ -52,7 +62,11 @@
 	}
 </script>
 
-<div data-scroll-progress class="fixed right-5 top-0 h-screen w-px py-12 z-50 pointer-events-none">
+<div
+	class="fixed right-5 top-0 h-screen w-px py-12 z-50 pointer-events-none"
+	style={presenceStyle}
+	aria-hidden={visibility === 0}
+>
 	<div {@attach scrollbar} class="relative h-full w-full bg-white/10">
 		<div
 			class="scrollbar-fill absolute top-0 left-0 w-full bg-white/50 origin-top"
