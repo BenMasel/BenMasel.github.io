@@ -10,8 +10,8 @@
 		chromeVisibility(navPresence.hero, navPresence.footer, page.url.pathname === '/')
 	);
 	const hidden = $derived(visibility === 0);
-	// filter: none at full visibility — any filter value (even blur(0)) would
-	// break the backdrop-blur frosting.
+	// filter: none at full visibility, so the settled sidebar isn't left
+	// rendering through a no-op blur(0) filter.
 	const presenceStyle = $derived(
 		`opacity: ${visibility}; transform: translateX(${-60 * (1 - visibility)}px); ` +
 			`filter: ${visibility < 1 ? `blur(${blur.exit * (1 - visibility)}px)` : 'none'}; ` +
@@ -27,7 +27,7 @@
 <svelte:window />
 
 <nav
-	class="fixed top-0 left-0 h-screen w-40 border-r border-white/5 bg-[#080808]/70 backdrop-blur-2xl z-10"
+	class="fixed top-0 left-0 h-screen w-40 border-r border-white/5 z-10"
 	style={presenceStyle}
 	inert={hidden}
 	aria-hidden={hidden}
@@ -52,10 +52,7 @@
 		{#each nav.groups as group (group.label)}
 			<hr class="border-[#181818] mb-6" />
 			<div class="mb-6">
-				<p
-					class="text-subtle text-[0.6rem] tracking-widest uppercase mb-1"
-					style="font-family: 'Pixelify Sans', sans-serif;"
-				>
+				<p class="font-alt text-subtle text-[0.6rem] tracking-widest uppercase mb-1">
 					{group.label}
 				</p>
 				<ul>

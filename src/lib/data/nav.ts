@@ -1,4 +1,5 @@
 import type { Pathname } from '$app/types';
+import { site } from '$lib/site';
 
 export type NavLink =
 	| { text: string; href: Pathname; external?: false }
@@ -23,10 +24,7 @@ export const nav: NavConfig = {
 	groups: [
 		{
 			label: 'Contact',
-			links: [
-				{ text: 'LinkedIn', href: 'https://www.linkedin.com/in/ben-masel', external: true },
-				{ text: 'GitHub', href: 'https://github.com/benmasel', external: true }
-			]
+			links: site.links.map(({ text, href }) => ({ text, href, external: true as const }))
 		}
 	]
 };

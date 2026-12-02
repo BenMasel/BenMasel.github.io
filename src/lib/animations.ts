@@ -158,11 +158,29 @@ export function footerSequence(footer: HTMLElement) {
 
 /**
  * Home page only: scrubs navPresence.hero from 0 to 1 as the full-screen hero
- * scrolls away, which brings the sidebar and scroll-progress bar in.
+ * scrolls away, which brings the sidebar and scroll-progress bar in. The
+ * hero's `.hero-exit` text fades out over the first part of that scroll, so
+ * it's gone before the sidebar slides over it.
  */
 export function heroNavSequence(hero: HTMLElement) {
 	const progress = { value: 0 };
 	navPresence.hero = 0;
+
+	const exiting = hero.querySelectorAll<HTMLElement>('.hero-exit');
+	const exit = exiting.length
+		? gsap.to(exiting, {
+				autoAlpha: 0,
+				y: -24,
+				filter: blurFilter(blur.scrub),
+				ease: ease.linear,
+				scrollTrigger: {
+					trigger: hero,
+					start: 'top top',
+					end: 'bottom 75%',
+					scrub: scrub.default
+				}
+			})
+		: undefined;
 
 	const tween = gsap.to(progress, {
 		value: 1,
@@ -182,6 +200,9 @@ export function heroNavSequence(hero: HTMLElement) {
 		destroy() {
 			tween.scrollTrigger?.kill();
 			tween.kill();
+			exit?.scrollTrigger?.kill();
+			exit?.kill();
+			if (exiting.length) gsap.set(exiting, { clearProps: 'all' });
 			navPresence.hero = 0;
 		}
 	};
@@ -203,6 +224,66 @@ export function splitFadeIn(node: HTMLElement) {
 	return {
 		destroy() {
 			split.revert();
+		}
+	};
+}
+
+/**
+ * Home hero entrance, once the loading screen reveals the page: the name's
+ * characters fade up, then `.hero-sub`, then every `.hero-corner` together.
+ */
+export function heroIntro(node: HTMLElement) {
+	const name = node.querySelector<HTMLElement>('h1');
+	const sub = node.querySelectorAll<HTMLElement>('.hero-sub');
+	const corners = node.querySelectorAll<HTMLElement>('.hero-corner');
+	const split = name ? new SplitText(name, { type: 'chars' }) : undefined;
+
+	// Hide everything up front so nothing flashes before appReady.
+	gsap.set([...sub, ...corners], { opacity: 0 });
+	if (split) gsap.set(split.chars, { opacity: 0 });
+
+	let tl: gsap.core.Timeline | undefined;
+	let cancelled = false;
+
+	appReady.then(() => {
+		if (cancelled) return;
+		tl = gsap.timeline();
+		if (split) {
+			tl.fromTo(
+				split.chars,
+				{ opacity: 0, y: 16, filter: blurFilter(blur.entrance) },
+				{
+					opacity: 1,
+					y: 0,
+					filter: blurFilter(0),
+					duration: duration.entranceLines,
+					stagger: stagger.chars,
+					ease: ease.out,
+					clearProps: 'filter'
+				}
+			);
+		}
+		tl.fromTo(
+			sub,
+			{ opacity: 0, y: 8, filter: blurFilter(blur.entrance / 2) },
+			{
+				opacity: 1,
+				y: 0,
+				filter: blurFilter(0),
+				duration: duration.slow,
+				ease: ease.out,
+				clearProps: 'filter'
+			},
+			'-=0.25'
+		).to(corners, { opacity: 1, duration: 0.3, ease: ease.outSoft }, '-=0.15');
+	});
+
+	return {
+		destroy() {
+			cancelled = true;
+			tl?.kill();
+			split?.revert();
+			gsap.set([...sub, ...corners], { clearProps: 'all' });
 		}
 	};
 }

@@ -13,12 +13,32 @@
 	--color-line: #141414;
 	--color-line-hover: #242424;
 	--color-accent: #6ee7b7;
+
+	/* Font roles: swap a typeface here and every use follows. */
+	--font-sans: 'Uncut Sans', ui-sans-serif, system-ui, sans-serif;
+	--font-serif: 'Hedvig', ui-serif, Georgia, serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+	--font-alt: 'Pixelify Sans', ui-sans-serif, sans-serif;
 }
 
 @font-face {
 	font-family: 'Uncut Sans';
 	src: url('/font/UncutSans-Variable.ttf') format('truetype');
 	font-weight: 100 900;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'IBM Plex Mono';
+	src: url('/font/IBMPlexMono-Regular.woff2') format('woff2');
+	font-weight: 400;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'IBM Plex Mono';
+	src: url('/font/IBMPlexMono-Medium.woff2') format('woff2');
+	font-weight: 500;
 	font-display: swap;
 }
 
@@ -40,7 +60,7 @@
 html {
 	background-color: #080808;
 	color: var(--color-muted);
-	font-family: 'Uncut Sans', sans-serif;
+	font-family: var(--font-sans);
 	font-size: 26px;
 	-webkit-font-smoothing: antialiased;
 }
