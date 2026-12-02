@@ -63,7 +63,7 @@
 </script>
 
 <div
-	class="fixed right-5 top-0 h-screen w-px py-12 z-50 pointer-events-none"
+	class="pointer-events-none fixed top-0 right-5 z-50 hidden h-screen w-px py-12 md:block"
 	style={presenceStyle}
 	aria-hidden={visibility === 0}
 >

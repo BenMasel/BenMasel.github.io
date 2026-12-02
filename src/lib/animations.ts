@@ -236,7 +236,11 @@ export function heroIntro(node: HTMLElement) {
 	const name = node.querySelector<HTMLElement>('h1');
 	const sub = node.querySelectorAll<HTMLElement>('.hero-sub');
 	const corners = node.querySelectorAll<HTMLElement>('.hero-corner');
-	const split = name ? new SplitText(name, { type: 'chars' }) : undefined;
+	// Split into words as well as chars, and keep each word's chars on one line:
+	// bare char inline-blocks can wrap anywhere, which lets the name's flex
+	// column shrink beside the profile links until "Masel" breaks mid-word.
+	const split = name ? new SplitText(name, { type: 'words,chars' }) : undefined;
+	if (split) gsap.set(split.words, { whiteSpace: 'nowrap' });
 
 	// Hide everything up front so nothing flashes before appReady.
 	gsap.set([...sub, ...corners], { opacity: 0 });

@@ -138,7 +138,7 @@
 		<!-- ScrollSmoother owns #smooth-content's transform (that's how it scrolls),
 		     so the page-transition tween animates this inner wrapper instead. -->
 		<div id="page-transition">
-			<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
+			<main class="mx-auto min-h-[100vh] max-w-2xl px-6 py-16 md:px-0 md:pl-40">
 				{@render children()}
 			</main>
 			<Footer />

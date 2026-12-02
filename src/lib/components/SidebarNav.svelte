@@ -4,6 +4,9 @@
 	import { nav } from '$lib/data/nav';
 	import { blur } from '$lib/knobs';
 	import { navPresence, chromeVisibility } from '$lib/navPresence.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { gsap, ScrollSmoother } from '$lib/gsap';
+	import { duration, ease } from '$lib/knobs';
 
 	interface Listing {
 		count: number;
@@ -34,6 +37,44 @@
 		return page.url.pathname.startsWith(href);
 	}
 
+	// Below md the fixed sidebar is replaced by a menu button that opens the
+	// same tree as a full-screen modal <dialog>.
+	let menu: HTMLDialogElement | undefined = $state();
+	let menuOpen = $state(false);
+	const desktop = new MediaQuery('min-width: 768px');
+
+	function openMenu() {
+		if (!menu) return;
+		menu.showModal();
+		menuOpen = true;
+		// The dialog doesn't stop wheel/touch scrolling the page behind it.
+		ScrollSmoother.get()?.paused(true);
+		gsap.fromTo(menu, { opacity: 0 }, { opacity: 1, duration: duration.base, ease: ease.out });
+	}
+
+	function closeMenu() {
+		menu?.close();
+	}
+
+	// Fires for closeMenu(), Escape, and link clicks alike.
+	function onMenuClose() {
+		menuOpen = false;
+		ScrollSmoother.get()?.paused(false);
+	}
+
+	// A link inside the menu (including the current page) closes it.
+	function onMenuClick(e: MouseEvent) {
+		if ((e.target as Element).closest('a')) closeMenu();
+	}
+
+	// Widening past md hides the dialog with CSS but would leave the page inert.
+	$effect(() => {
+		if (desktop.current && menu?.open) closeMenu();
+	});
+
+	const menuButtonClass =
+		'rounded border border-white/10 bg-[#080808]/80 px-2 py-0.5 text-dim backdrop-blur transition-colors hover:border-accent/40 hover:text-accent';
+
 	function childHref(section: 'articles' | 'projects', slug: string) {
 		return section === 'articles'
 			? resolveRoute('/articles/[slug]', { slug })
@@ -41,19 +82,17 @@
 	}
 </script>
 
-<nav
-	class="fixed top-0 left-0 z-10 h-screen w-40 border-r border-white/5"
-	style={presenceStyle}
-	inert={hidden}
-	aria-hidden={hidden}
->
+{#snippet tree(textClass: string, inMenu: boolean)}
 	<div
-		class="flex h-full flex-col justify-between overflow-y-auto px-4 py-6 font-mono text-[0.55rem] leading-[1.9]"
+		class="flex h-full flex-col justify-between overflow-y-auto py-6 font-mono leading-[1.9] {textClass}"
 	>
-		<div>
+		<div class="flex items-center justify-between">
 			<a href={resolveRoute('/')} class="block text-fg">
 				<span class="text-accent">~</span>/benmasel<span class="animate-pulse text-accent">▍</span>
 			</a>
+			{#if inMenu}
+				<button type="button" onclick={closeMenu} class={menuButtonClass}>close</button>
+			{/if}
 		</div>
 
 		<ul>
@@ -119,4 +158,33 @@
 			</p>
 		</div>
 	</div>
+{/snippet}
+
+<nav
+	class="fixed top-0 left-0 z-10 hidden h-screen w-40 border-r border-white/5 md:block"
+	style={presenceStyle}
+	inert={hidden}
+	aria-hidden={hidden}
+>
+	{@render tree('px-4 text-[0.55rem]', false)}
 </nav>
+
+<button
+	type="button"
+	onclick={openMenu}
+	aria-haspopup="dialog"
+	aria-expanded={menuOpen}
+	class="fixed top-5 right-5 z-20 font-mono text-[0.55rem] md:hidden {menuButtonClass}"
+>
+	menu
+</button>
+
+<dialog
+	bind:this={menu}
+	onclose={onMenuClose}
+	onclick={onMenuClick}
+	aria-label="Site menu"
+	class="m-0 h-dvh max-h-none w-screen max-w-none bg-[#080808] p-0 text-muted backdrop:bg-transparent md:hidden"
+>
+	{@render tree('px-6 text-[0.75rem]', true)}
+</dialog>
