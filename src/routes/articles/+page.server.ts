@@ -1,3 +1,3 @@
-import { listArticles } from '$lib/server/content';
+import { vault } from '$lib/server/content';
 
-export const load = () => ({ articles: listArticles(), title: 'Articles — Ben M.' });
+export const load = () => ({ articles: vault.listArticles(), title: 'Articles — Ben M.' });

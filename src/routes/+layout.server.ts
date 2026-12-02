@@ -1,14 +1,14 @@
-import { listArticles, listProjects, listStudyNotes } from '$lib/server/content';
+import { vault } from '$lib/server/content';
 
 /** Data for the sidebar, which is rendered on every page. */
 export const load = () => {
-	const articles = listArticles();
-	const projects = listProjects();
+	const articles = vault.listArticles();
+	const projects = vault.listProjects();
 	return {
 		sidebar: {
 			articles: { count: articles.length, recent: articles.slice(0, 3).map(({ slug }) => slug) },
 			projects: { count: projects.length, recent: projects.slice(0, 3).map(({ slug }) => slug) },
-			notes: { count: listStudyNotes().length },
+			notes: { count: vault.listStudyNotes().length },
 			// Pages are prerendered, so this is the build date.
 			builtAt: new Date().toISOString().slice(0, 10)
 		}

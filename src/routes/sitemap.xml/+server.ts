@@ -1,4 +1,4 @@
-import { listArticles, listProjects, listStudyNotes, listTopics } from '$lib/server/content';
+import { vault } from '$lib/server/content';
 import { site } from '$lib/site';
 
 export const prerender = true;
@@ -10,10 +10,10 @@ export const GET = () => {
 		{ path: '/projects' },
 		{ path: '/notes' },
 		{ path: '/cv' },
-		...listArticles().map((a) => ({ path: `/articles/${a.slug}`, lastmod: a.date })),
-		...listProjects().map((p) => ({ path: `/projects/${p.slug}` })),
-		...listTopics().map((t) => ({ path: `/notes/${t.slug}` })),
-		...listStudyNotes().map((n) => ({
+		...vault.listArticles().map((a) => ({ path: `/articles/${a.slug}`, lastmod: a.date })),
+		...vault.listProjects().map((p) => ({ path: `/projects/${p.slug}` })),
+		...vault.listTopics().map((t) => ({ path: `/notes/${t.slug}` })),
+		...vault.listStudyNotes().map((n) => ({
 			path: `/notes/${n.topicSlug}/${n.slug}`,
 			lastmod: n.updated
 		}))
