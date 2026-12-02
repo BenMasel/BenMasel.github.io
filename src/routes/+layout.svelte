@@ -63,7 +63,7 @@
 	onNavigate(
 		() =>
 			new Promise((resolve) => {
-				gsap.to('#smooth-content', {
+				gsap.to('#page-transition', {
 					opacity: 0,
 					y: -8,
 					duration: 0.18,
@@ -74,8 +74,15 @@
 	);
 
 	afterNavigate((navigation) => {
+		// SvelteKit has just set the native scroll position (top, the restored
+		// back/forward position, or a #hash target). ScrollSmoother keeps its own
+		// copy of the scroll position and its ResizeObserver would push the old
+		// one back as soon as the new page changes the content height, so sync it
+		// now, before that observer fires.
+		if (navigation.from) smoother?.scrollTop(window.scrollY);
+
 		gsap.fromTo(
-			'#smooth-content',
+			'#page-transition',
 			{ opacity: 0, y: 12 },
 			{ opacity: 1, y: 0, duration: 0.28, ease: 'power3.out' }
 		);
@@ -128,9 +135,13 @@
 <SidebarNav data={data.sidebar} />
 <div id="smooth-wrapper">
 	<div id="smooth-content" class="relative">
-		<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
-			{@render children()}
-		</main>
-		<Footer />
+		<!-- ScrollSmoother owns #smooth-content's transform (that's how it scrolls),
+		     so the page-transition tween animates this inner wrapper instead. -->
+		<div id="page-transition">
+			<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
+				{@render children()}
+			</main>
+			<Footer />
+		</div>
 	</div>
 </div>
