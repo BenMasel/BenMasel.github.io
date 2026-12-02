@@ -8,6 +8,7 @@ export const GET = () => {
 		{ path: '/' },
 		{ path: '/articles' },
 		{ path: '/projects' },
+		{ path: '/cv' },
 		...listArticles().map((a) => ({ path: `/articles/${a.slug}`, lastmod: a.date })),
 		...listProjects().map((p) => ({ path: `/projects/${p.slug}` }))
 	];

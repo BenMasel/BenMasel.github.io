@@ -6,8 +6,10 @@ import { toString } from 'mdast-util-to-string';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { parse as parseYaml } from 'yaml';
-import type { ArticleSummary, ProjectSummary } from '$lib/types';
-import { renderMarkdown, stripComments, type Rendered } from './markdown/render';
+import { groupCredentials, parseYearMonth, type CvSection } from '$lib/cv';
+import { site } from '$lib/site';
+import type { ArticleSummary, Credential, ProjectSummary } from '$lib/types';
+import { renderMarkdown, stripComments, type GlossaryUse, type Rendered } from './markdown/render';
 import type { ResolvedLink } from './markdown/wikilinks';
 
 /*
@@ -19,7 +21,7 @@ import type { ResolvedLink } from './markdown/wikilinks';
 const VAULT = '/content/';
 const ATTACHMENTS_DIR = path.resolve('content/attachments');
 
-type Kind = 'article' | 'project' | 'glossary' | 'page';
+type Kind = 'article' | 'project' | 'glossary' | 'credential' | 'page';
 
 interface Note {
 	kind: Kind;
@@ -28,6 +30,8 @@ interface Note {
 	/** Filename without `.md`; what `[[wikilinks]]` refer to. */
 	name: string;
 	slug: string;
+	/** For Credentials: the folder under `cv/`, e.g. `Education`. */
+	category?: string;
 	data: Record<string, unknown>;
 	body: string;
 }
@@ -41,7 +45,8 @@ const sources = import.meta.glob('/content/**/*.md', {
 const KIND_BY_FOLDER: Record<string, Kind> = {
 	articles: 'article',
 	projects: 'project',
-	glossary: 'glossary'
+	glossary: 'glossary',
+	cv: 'credential'
 };
 
 function parseNote(fullPath: string, raw: string): Note | undefined {
@@ -56,7 +61,17 @@ function parseNote(fullPath: string, raw: string): Note | undefined {
 	const body = match ? raw.slice(match[0].length) : raw;
 
 	const slug = typeof data.slug === 'string' && data.slug ? data.slug : slugify(name);
-	return { kind, file, name, slug, data, body };
+
+	let category: string | undefined;
+	if (kind === 'credential') {
+		if (rest.length < 2) {
+			throw new Error(
+				`content/${file} is a Credential with no category. Move it into a folder such as content/cv/Education/.`
+			);
+		}
+		category = rest[0];
+	}
+	return { kind, file, name, slug, category, data, body };
 }
 
 export function slugify(name: string) {
@@ -89,7 +104,7 @@ for (const note of notes) {
 	byName.set(key, note);
 }
 
-for (const kind of ['article', 'project'] as const) {
+for (const kind of ['article', 'project', 'credential'] as const) {
 	const seen = new Map<string, Note>();
 	for (const note of notes.filter((n) => n.kind === kind)) {
 		const clash = seen.get(note.slug);
@@ -142,6 +157,7 @@ function noteFor(target: string) {
 function hrefFor(note: Note): string | undefined {
 	if (note.kind === 'article') return `/articles/${note.slug}`;
 	if (note.kind === 'project') return `/projects/${note.slug}`;
+	if (note.kind === 'credential') return `/cv#${note.slug}`;
 	if (note.kind === 'page' && note.name.toLowerCase() === 'about') return '/';
 	return undefined;
 }
@@ -173,7 +189,7 @@ const demos = Object.keys(import.meta.glob('/src/lib/demos/*.svelte')).map((p) =
 	path.basename(p, '.svelte')
 );
 
-async function render(note: Note): Promise<Rendered> {
+async function render(note: Note, glossary?: GlossaryUse[]): Promise<Rendered> {
 	return renderMarkdown(note.body, {
 		links: {
 			resolve,
@@ -182,7 +198,8 @@ async function render(note: Note): Promise<Rendered> {
 					console.warn(`[content] content/${note.file}: [[${target}]] doesn't match any note.`);
 			}
 		},
-		demos: { available: demos, file: `content/${note.file}` }
+		demos: { available: demos, file: `content/${note.file}` },
+		glossary
 	});
 }
 
@@ -300,7 +317,8 @@ const skillNames = new Set(
 	)
 );
 
-function projectSummary(note: Note): ProjectSummary {
+/** A note's `skills:` frontmatter, warning in dev about any without a logo. */
+function skillsOf(note: Note): string[] {
 	const skills = Array.isArray(note.data.skills)
 		? note.data.skills.map(unwrapLink).filter((s): s is string => !!s)
 		: [];
@@ -311,6 +329,11 @@ function projectSummary(note: Note): ProjectSummary {
 			);
 		}
 	}
+	return skills;
+}
+
+function projectSummary(note: Note): ProjectSummary {
+	const skills = skillsOf(note);
 
 	return {
 		slug: note.slug,
@@ -339,6 +362,62 @@ export async function getProject(slug: string) {
 	const meta = projectSummary(note);
 	const articles = listArticles().filter((a) => a.project?.slug === meta.slug);
 	return { meta, articles, ...(await render(note)) };
+}
+
+/* ── CV ──────────────────────────────────────────────────────────────── */
+
+function yearMonth(note: Note, field: 'start' | 'end'): string | undefined {
+	try {
+		return parseYearMonth(note.data[field]);
+	} catch (e) {
+		throw new Error(`content/${note.file}: \`${field}:\` ${(e as Error).message}.`);
+	}
+}
+
+function credentialMeta(note: Note): Omit<Credential, 'html'> {
+	const start = yearMonth(note, 'start');
+	if (!start) {
+		throw new Error(
+			`content/${note.file} needs a \`start:\` (YYYY-MM) in its frontmatter. The Credential template has it.`
+		);
+	}
+	return {
+		slug: note.slug,
+		title: note.name,
+		category: note.category!,
+		org: str(note.data.org),
+		start,
+		end: yearMonth(note, 'end'),
+		description: str(note.data.description),
+		url: str(note.data.url),
+		skills: skillsOf(note),
+		draft: isDraft(note)
+	};
+}
+
+/**
+ * Every Credential, grouped into CV sections (see `groupCredentials`), with
+ * bodies rendered. Bodies share one glossary, rendered in page order, so terms
+ * are numbered once and in reading order.
+ */
+export async function getCv(): Promise<{
+	sections: CvSection<Credential>[];
+	glossary: GlossaryUse[];
+}> {
+	const entries = notes
+		.filter((n) => n.kind === 'credential')
+		.map((note) => ({ note, ...credentialMeta(note) }));
+
+	const glossary: GlossaryUse[] = [];
+	const sections: CvSection<Credential>[] = [];
+	for (const section of groupCredentials(entries, site.cvOrder)) {
+		const credentials: Credential[] = [];
+		for (const { note, ...meta } of section.credentials) {
+			credentials.push({ ...meta, html: (await render(note, glossary)).html });
+		}
+		sections.push({ category: section.category, credentials });
+	}
+	return { sections, glossary };
 }
 
 /* ── standalone pages (content/about.md) ─────────────────────────────── */

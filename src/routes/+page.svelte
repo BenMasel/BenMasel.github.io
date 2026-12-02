@@ -41,7 +41,7 @@
 			</div>
 
 			<nav
-				aria-label="Profiles"
+				aria-label="Links"
 				class="hero-corner font-mono text-[0.5rem] tracking-wide text-muted uppercase"
 			>
 				<ul class="flex gap-4">
@@ -57,6 +57,9 @@
 							</a>
 						</li>
 					{/each}
+					<li>
+						<a href={resolveRoute('/cv')} class="transition-colors hover:text-accent">CV</a>
+					</li>
 				</ul>
 			</nav>
 		</div>

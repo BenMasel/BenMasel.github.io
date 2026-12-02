@@ -22,7 +22,8 @@ export const nav = {
 	primary: [
 		{ href: '/', file: 'about.md' },
 		{ href: '/articles', file: 'articles/', children: 'articles' },
-		{ href: '/projects', file: 'projects/', children: 'projects' }
+		{ href: '/projects', file: 'projects/', children: 'projects' },
+		{ href: '/cv', file: 'cv/' }
 	] satisfies NavEntry[],
 	contact: [
 		...site.links.map(({ text, href }) => ({
