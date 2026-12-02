@@ -5,7 +5,6 @@
 	import { gsap, ScrollSmoother, ScrollTrigger } from '$lib/gsap';
 	import { footerSequence } from '$lib/animations';
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
 	import SidebarNav from '$lib/components/SidebarNav.svelte';
 	import ScrollProgress from '$lib/components/ScrollProgress.svelte';
 	import Footer from '$lib/components/Footer.svelte';
@@ -111,7 +110,8 @@
 	<title>{page.data.title ?? site.name}</title>
 	<meta name="description" content={page.data.description ?? site.description} />
 	<link rel="canonical" href={site.url + page.url.pathname} />
-	<link rel="icon" href={favicon} />
+	<link rel="icon" type="image/jpeg" href="/img/clippy.jpg" />
+	<link rel="apple-touch-icon" href="/img/clippy.jpg" />
 	<link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
 	<!-- Link previews (LinkedIn, Discord, Slack, …) -->
 	<meta property="og:site_name" content={site.name} />
