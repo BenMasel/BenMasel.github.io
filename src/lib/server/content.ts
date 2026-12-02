@@ -7,8 +7,15 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { parse as parseYaml } from 'yaml';
 import { groupCredentials, parseYearMonth, type CvSection } from '$lib/cv';
+import { groupTopics, neighbours } from '$lib/notes';
 import { site } from '$lib/site';
-import type { ArticleSummary, Credential, ProjectSummary } from '$lib/types';
+import type {
+	ArticleSummary,
+	Credential,
+	ProjectSummary,
+	StudyNoteSummary,
+	TopicSummary
+} from '$lib/types';
 import { renderMarkdown, stripComments, type GlossaryUse, type Rendered } from './markdown/render';
 import type { ResolvedLink } from './markdown/wikilinks';
 
@@ -56,6 +63,13 @@ const KINDS = {
 		folder: 'cv',
 		href: (n) => `/cv#${n.slug}`,
 		grouped: { noun: 'Credential with no category', example: 'content/cv/Education/' }
+	},
+	note: {
+		folder: 'notes',
+		// A topic intro (`Rust/Rust.md`) stands for its topic page.
+		href: (n) =>
+			isIntro(n) ? `/notes/${topicSlug(n.group!)}` : `/notes/${topicSlug(n.group!)}/${n.slug}`,
+		grouped: { noun: 'Study note with no topic', example: 'content/notes/Rust/' }
 	},
 	page: { href: (n) => (n.name.toLowerCase() === 'about' ? '/' : undefined) }
 } satisfies Record<string, KindSpec>;
@@ -448,6 +462,125 @@ export async function getCv(): Promise<{
 		sections.push({ category: section.category, credentials });
 	}
 	return { sections, glossary };
+}
+
+/* ── Study notes ─────────────────────────────────────────────────────── */
+
+/** A note named after its topic folder, e.g. `notes/Rust/Rust.md`. */
+function isIntro(note: NoteRef) {
+	return note.name === note.group;
+}
+
+function introOf(topic: string): Note | undefined {
+	return notes.find((n) => n.kind === 'note' && n.group === topic && isIntro(n));
+}
+
+/** `slugify(folder)`, unless the topic's intro sets a `slug:` (e.g. for `C++` next to `C`). */
+function topicSlug(topic: string): string {
+	return introOf(topic)?.slug ?? slugify(topic);
+}
+
+const topicNames = [...new Set(notes.filter((n) => n.kind === 'note').map((n) => n.group!))];
+
+{
+	const seen = new Map<string, string>();
+	for (const topic of topicNames) {
+		const slug = topicSlug(topic);
+		const clash = seen.get(slug);
+		if (clash) {
+			throw new Error(
+				`The topic folders content/notes/${clash}/ and content/notes/${topic}/ both become the URL /notes/${slug}. Rename one, or give one an intro note (${topic}.md) with a \`slug:\`.`
+			);
+		}
+		seen.set(slug, topic);
+	}
+}
+
+function orderOf(note: Note): number | undefined {
+	const raw = note.data.order;
+	if (raw === undefined || raw === null || raw === '') return undefined;
+	if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+	throw new Error(
+		`content/${note.file}: \`order:\` should be a number, got ${JSON.stringify(raw)}.`
+	);
+}
+
+function updatedOf(note: Note): string | undefined {
+	const raw = note.data.updated;
+	if (raw === undefined || raw === null || raw === '') return undefined;
+	if (raw instanceof Date) return raw.toISOString().slice(0, 10);
+	if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) return raw.trim();
+	throw new Error(
+		`content/${note.file}: \`updated:\` should be a date like 2026-12-02, got ${JSON.stringify(raw)}.`
+	);
+}
+
+function descriptionOf(note: Note) {
+	return str(note.data.description) ?? truncate(firstParagraph(note.body) ?? '');
+}
+
+function studyNoteSummary(note: Note): StudyNoteSummary {
+	return {
+		slug: note.slug,
+		title: note.name,
+		topic: note.group!,
+		topicSlug: topicSlug(note.group!),
+		description: descriptionOf(note) || undefined,
+		order: orderOf(note),
+		updated: updatedOf(note),
+		draft: isDraft(note)
+	};
+}
+
+/** Topics alphabetically, each with its Study notes in reading order. See `groupTopics`. */
+function topics() {
+	const entries = notes
+		.filter((n) => n.kind === 'note' && !isIntro(n))
+		.map((note) => ({ note, ...studyNoteSummary(note) }));
+	return groupTopics(topicNames, entries).map(({ topic, notes: entries }) => {
+		const intro = introOf(topic);
+		const summary: TopicSummary = {
+			slug: topicSlug(topic),
+			name: topic,
+			description: intro ? descriptionOf(intro) || undefined : undefined,
+			count: entries.length
+		};
+		return { ...summary, intro, notes: entries };
+	});
+}
+
+const withoutNote = <T extends { note: Note }>({ note: _, ...rest }: T) => rest;
+
+export function listTopics(): TopicSummary[] {
+	return topics().map(({ slug, name, description, count }) => ({ slug, name, description, count }));
+}
+
+/** Every Study note, topic by topic in reading order. */
+export function listStudyNotes(): StudyNoteSummary[] {
+	return topics().flatMap((t) => t.notes.map(withoutNote));
+}
+
+export async function getTopic(slug: string) {
+	const topic = topics().find((t) => t.slug === slug);
+	if (!topic) error(404, 'Topic not found');
+	const { intro, notes: entries, ...meta } = topic;
+	const rendered = intro ? await render(intro) : { html: '', glossary: [] };
+	return { meta, notes: entries.map(withoutNote), ...rendered };
+}
+
+export async function getStudyNote(topicSlug: string, slug: string) {
+	const topic = topics().find((t) => t.slug === topicSlug);
+	const index = topic?.notes.findIndex((n) => n.slug === slug) ?? -1;
+	if (!topic || index < 0) error(404, 'Study note not found');
+	const { note, ...meta } = topic.notes[index];
+	const { previous, next } = neighbours(topic.notes.map(withoutNote), index);
+	return {
+		meta,
+		topic: { slug: topic.slug, name: topic.name },
+		previous,
+		next,
+		...(await render(note))
+	};
 }
 
 /* ── standalone pages (content/about.md) ─────────────────────────────── */

@@ -16,7 +16,7 @@ Options considered:
 
 ## Decision
 
-One section of **Study notes** at `/notes`. Unit advice is just the `Units` topic, next to `Rust`, `C` and so on. As in [ADR 0001](0001-cv-categories-from-folders.md), **the folder name is the topic, verbatim**, and a new folder is a new topic with no code change.
+One section of **Study notes** at `/notes`. Unit advice is just the `Units` topic, next to `Rust`, `C` and so on. Curated collections (e.g. `My favourite CLI tools`, one Study note per tool) are topics too: they need the same things (an intro, an optional reading order, evergreen pages), so they get no separate section or kind. As in [ADR 0001](0001-cv-categories-from-folders.md), **the folder name is the topic, verbatim**, and a new folder is a new topic with no code change.
 
 It deliberately differs from the CV in two ways:
 
@@ -32,3 +32,4 @@ The domain term is "Study note", not "note", because in this vault "note" alread
 - Don't "fix" the two sections to match each other: their ordering rules differ on purpose.
 - Unit-specific fields (year, grade, …) can be added later as optional frontmatter, or the `Units` topic split into its own section if it outgrows this shape.
 - A topic intro named like another note (e.g. a glossary term `Rust`) fails the build, because note names are vault-unique.
+- Two topic folders that slugify alike (`C` and `C++` both become `c`) fail the build. Give one an intro note with a `slug:` (e.g. `C++/C++.md` with `slug: cpp`); an intro's `slug:` sets its topic's URL.
