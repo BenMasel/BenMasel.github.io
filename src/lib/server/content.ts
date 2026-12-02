@@ -149,7 +149,11 @@ function hrefFor(note: Note): string | undefined {
 function resolve(target: string): ResolvedLink | undefined {
 	const attachment = attachmentByName.get(path.basename(target).toLowerCase());
 	if (attachment) {
-		return { kind: 'attachment', href: attachmentHref(attachment), image: IMAGE_EXT.test(attachment) };
+		return {
+			kind: 'attachment',
+			href: attachmentHref(attachment),
+			image: IMAGE_EXT.test(attachment)
+		};
 	}
 
 	const note = noteFor(target);
@@ -174,7 +178,8 @@ async function render(note: Note): Promise<Rendered> {
 		links: {
 			resolve,
 			onUnresolved: (target) => {
-				if (dev) console.warn(`[content] content/${note.file}: [[${target}]] doesn't match any note.`);
+				if (dev)
+					console.warn(`[content] content/${note.file}: [[${target}]] doesn't match any note.`);
 			}
 		},
 		demos: { available: demos, file: `content/${note.file}` }
@@ -193,7 +198,9 @@ function flattenWikilinks(markdown: string) {
 }
 
 function firstParagraph(markdown: string): string | undefined {
-	const tree = unified().use(remarkParse).parse(flattenWikilinks(stripComments(markdown)));
+	const tree = unified()
+		.use(remarkParse)
+		.parse(flattenWikilinks(stripComments(markdown)));
 	const para = tree.children.find((n) => n.type === 'paragraph');
 	const text = para ? toString(para).replace(/\s+/g, ' ').trim() : '';
 	return text || undefined;
@@ -225,7 +232,9 @@ function glossaryEntry(note: Note) {
 	const term = str(note.data.term) ?? note.name;
 	const definition = str(note.data.definition) ?? firstParagraph(note.body);
 	if (!definition) {
-		throw new Error(`content/${note.file} is a glossary term with no definition. Write it as the note's first paragraph.`);
+		throw new Error(
+			`content/${note.file} is a glossary term with no definition. Write it as the note's first paragraph.`
+		);
 	}
 	return { term, definition };
 }
@@ -238,7 +247,10 @@ function articleSummary(note: Note): ArticleSummary {
 		if (!target) return undefined;
 		const p = noteFor(target);
 		if (!p || p.kind !== 'project') {
-			if (dev) console.warn(`[content] content/${note.file}: project "${target}" doesn't match a project note.`);
+			if (dev)
+				console.warn(
+					`[content] content/${note.file}: project "${target}" doesn't match a project note.`
+				);
 			return undefined;
 		}
 		return p;
