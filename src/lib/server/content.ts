@@ -21,17 +21,49 @@ import type { ResolvedLink } from './markdown/wikilinks';
 const VAULT = '/content/';
 const ATTACHMENTS_DIR = path.resolve('content/attachments');
 
-type Kind = 'article' | 'project' | 'glossary' | 'credential' | 'page';
-
-interface Note {
-	kind: Kind;
+/** What every kind of note shares, and all a `KINDS` row may look at. */
+interface NoteRef {
 	/** Vault-relative path, e.g. `articles/UART vs SPI.md`. */
 	file: string;
 	/** Filename without `.md`; what `[[wikilinks]]` refer to. */
 	name: string;
 	slug: string;
-	/** For Credentials: the folder under `cv/`, e.g. `Education`. */
-	category?: string;
+	/** For grouped kinds: the folder beneath the kind's folder, e.g. `Education`. */
+	group?: string;
+}
+
+interface KindSpec {
+	/** Top-level vault folder holding this kind; absent for the catch-all `page`. */
+	folder?: string;
+	/** Where `[[wikilinks]]` to this kind go. No href means the link isn't a page link. */
+	href?: (note: NoteRef) => string | undefined;
+	/**
+	 * Notes must sit in a subfolder, which becomes their `group`. The strings
+	 * finish the build error for a note that doesn't.
+	 */
+	grouped?: { noun: string; example: string };
+}
+
+/*
+ * Every kind of note, keyed by kind. Adding a kind is a row here plus its
+ * routes. Hrefs must be unique across all notes (checked below).
+ */
+const KINDS = {
+	article: { folder: 'articles', href: (n) => `/articles/${n.slug}` },
+	project: { folder: 'projects', href: (n) => `/projects/${n.slug}` },
+	glossary: { folder: 'glossary' },
+	credential: {
+		folder: 'cv',
+		href: (n) => `/cv#${n.slug}`,
+		grouped: { noun: 'Credential with no category', example: 'content/cv/Education/' }
+	},
+	page: { href: (n) => (n.name.toLowerCase() === 'about' ? '/' : undefined) }
+} satisfies Record<string, KindSpec>;
+
+type Kind = keyof typeof KINDS;
+
+interface Note extends NoteRef {
+	kind: Kind;
 	data: Record<string, unknown>;
 	body: string;
 }
@@ -42,19 +74,18 @@ const sources = import.meta.glob('/content/**/*.md', {
 	eager: true
 }) as Record<string, string>;
 
-const KIND_BY_FOLDER: Record<string, Kind> = {
-	articles: 'article',
-	projects: 'project',
-	glossary: 'glossary',
-	cv: 'credential'
-};
+const KIND_BY_FOLDER = new Map(
+	Object.entries(KINDS as Record<Kind, KindSpec>).flatMap(([kind, spec]) =>
+		spec.folder ? [[spec.folder, kind as Kind]] : []
+	)
+);
 
 function parseNote(fullPath: string, raw: string): Note | undefined {
 	const file = fullPath.slice(VAULT.length);
 	const [folder, ...rest] = file.split('/');
 	if (folder === 'templates') return;
 
-	const kind: Kind = rest.length === 0 ? 'page' : (KIND_BY_FOLDER[folder] ?? 'page');
+	const kind: Kind = rest.length === 0 ? 'page' : (KIND_BY_FOLDER.get(folder) ?? 'page');
 	const name = path.basename(file, '.md');
 	const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
 	const data = (match && (parseYaml(match[1]) as Record<string, unknown>)) || {};
@@ -62,22 +93,23 @@ function parseNote(fullPath: string, raw: string): Note | undefined {
 
 	const slug = typeof data.slug === 'string' && data.slug ? data.slug : slugify(name);
 
-	let category: string | undefined;
-	if (kind === 'credential') {
+	let group: string | undefined;
+	const grouped = (KINDS[kind] as KindSpec).grouped;
+	if (grouped) {
 		if (rest.length < 2) {
 			throw new Error(
-				`content/${file} is a Credential with no category. Move it into a folder such as content/cv/Education/.`
+				`content/${file} is a ${grouped.noun}. Move it into a folder such as ${grouped.example}.`
 			);
 		}
-		category = rest[0];
+		group = rest[0];
 	}
-	return { kind, file, name, slug, category, data, body };
+	return { kind, file, name, slug, group, data, body };
 }
 
 export function slugify(name: string) {
 	return name
 		.normalize('NFKD')
-		.replace(/[̀-ͯ]/g, '')
+		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-+|-+$/g, '');
@@ -104,16 +136,22 @@ for (const note of notes) {
 	byName.set(key, note);
 }
 
-for (const kind of ['article', 'project', 'credential'] as const) {
+function hrefFor(note: Note): string | undefined {
+	return (KINDS[note.kind] as KindSpec).href?.(note);
+}
+
+{
 	const seen = new Map<string, Note>();
-	for (const note of notes.filter((n) => n.kind === kind)) {
-		const clash = seen.get(note.slug);
+	for (const note of notes) {
+		const href = hrefFor(note);
+		if (!href) continue;
+		const clash = seen.get(href);
 		if (clash) {
 			throw new Error(
-				`content/${clash.file} and content/${note.file} both become the URL slug "${note.slug}". Rename one, or give one a \`slug:\` in its frontmatter.`
+				`content/${clash.file} and content/${note.file} both become the URL ${href}. Rename one, or give one a \`slug:\` in its frontmatter.`
 			);
 		}
-		seen.set(note.slug, note);
+		seen.set(href, note);
 	}
 }
 
@@ -152,14 +190,6 @@ function unwrapLink(value: unknown): string | undefined {
 
 function noteFor(target: string) {
 	return byName.get(path.basename(target, '.md').toLowerCase());
-}
-
-function hrefFor(note: Note): string | undefined {
-	if (note.kind === 'article') return `/articles/${note.slug}`;
-	if (note.kind === 'project') return `/projects/${note.slug}`;
-	if (note.kind === 'credential') return `/cv#${note.slug}`;
-	if (note.kind === 'page' && note.name.toLowerCase() === 'about') return '/';
-	return undefined;
 }
 
 function resolve(target: string): ResolvedLink | undefined {
@@ -384,7 +414,7 @@ function credentialMeta(note: Note): Omit<Credential, 'html'> {
 	return {
 		slug: note.slug,
 		title: note.name,
-		category: note.category!,
+		category: note.group!,
 		org: str(note.data.org),
 		start,
 		end: yearMonth(note, 'end'),
