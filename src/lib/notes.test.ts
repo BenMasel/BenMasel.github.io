@@ -20,7 +20,7 @@ describe('groupTopics', () => {
 		expect(shape(topics)).toEqual([['Rust', ['Ownership']]]);
 	});
 
-	test('within a topic, notes with order: come first (ascending), then the rest alphabetically', () => {
+	test('within a topic, Study notes with order: come first (ascending), then the rest alphabetically', () => {
 		const topics = groupTopics(
 			['Rust'],
 			[

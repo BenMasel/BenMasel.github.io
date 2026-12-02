@@ -20,7 +20,10 @@
 
 <header class="mb-10">
 	<h1 class="text-2xl font-normal text-fg">{data.meta.name}</h1>
-	<p class="mt-1 text-meta">{data.meta.count} notes</p>
+	<p class="mt-1 text-meta">
+		{data.meta.count}
+		{data.meta.count === 1 ? 'note' : 'notes'}
+	</p>
 </header>
 
 {#key data.meta.slug}

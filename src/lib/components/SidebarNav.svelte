@@ -78,10 +78,10 @@
 	const menuButtonClass =
 		'rounded border border-white/10 bg-[#080808]/80 px-2 py-0.5 text-dim backdrop-blur transition-colors hover:border-accent/40 hover:text-accent';
 
-	function childHref(section: string, slug: string) {
-		return section === 'articles'
-			? resolveRoute('/articles/[slug]', { slug })
-			: resolveRoute('/projects/[slug]', { slug });
+	function childHref(section: NavEntry['listing'], slug: string) {
+		if (section === 'articles') return resolveRoute('/articles/[slug]', { slug });
+		if (section === 'projects') return resolveRoute('/projects/[slug]', { slug });
+		throw new Error(`The ${section} listing has no child pages to expand.`);
 	}
 </script>
 
@@ -120,7 +120,7 @@
 					{#if active && recent.length}
 						<ul>
 							{#each recent as slug, j (slug)}
-								{@const href = childHref(entry.listing!, slug)}
+								{@const href = childHref(entry.listing, slug)}
 								<li>
 									<a
 										{href}

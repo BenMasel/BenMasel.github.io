@@ -6,7 +6,10 @@
 
 <header class="mb-10">
 	<h1 class="text-2xl font-normal text-fg">Notes</h1>
-	<p class="mt-1 text-meta">{data.topics.length} topics</p>
+	<p class="mt-1 text-meta">
+		{data.topics.length}
+		{data.topics.length === 1 ? 'topic' : 'topics'}
+	</p>
 </header>
 
 <div class="border-t border-line">

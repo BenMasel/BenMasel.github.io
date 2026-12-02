@@ -64,11 +64,16 @@ const KINDS = {
 		href: (n) => `/cv#${n.slug}`,
 		grouped: { noun: 'Credential with no category', example: 'content/cv/Education/' }
 	},
-	note: {
+	studyNote: {
 		folder: 'notes',
-		// A topic intro (`Rust/Rust.md`) stands for its topic page.
+		// A topic intro (`Rust/Rust.md`) stands for its topic page, which only
+		// exists once the topic has a Study note.
 		href: (n) =>
-			isIntro(n) ? `/notes/${topicSlug(n.group!)}` : `/notes/${topicSlug(n.group!)}/${n.slug}`,
+			!isIntro(n)
+				? `/notes/${topicSlug(n.group!)}/${n.slug}`
+				: hasStudyNotes(n.group!)
+					? `/notes/${topicSlug(n.group!)}`
+					: undefined,
 		grouped: { noun: 'Study note with no topic', example: 'content/notes/Rust/' }
 	},
 	page: { href: (n) => (n.name.toLowerCase() === 'about' ? '/' : undefined) }
@@ -277,6 +282,11 @@ function str(value: unknown): string | undefined {
 	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+/** `description:`, falling back to the first paragraph, shortened. */
+function descriptionOf(note: Note) {
+	return str(note.data.description) ?? truncate(firstParagraph(note.body) ?? '');
+}
+
 function dateOf(note: Note): string {
 	const raw = note.data.date;
 	if (raw instanceof Date) return raw.toISOString().slice(0, 10);
@@ -321,7 +331,7 @@ function articleSummary(note: Note): ArticleSummary {
 		slug: note.slug,
 		title: str(note.data.title) ?? note.name,
 		date: dateOf(note),
-		description: str(note.data.description) ?? truncate(firstParagraph(note.body) ?? ''),
+		description: descriptionOf(note),
 		draft: isDraft(note),
 		project: projectNote
 			? { slug: projectNote.slug, name: str(projectNote.data.name) ?? projectNote.name }
@@ -382,7 +392,7 @@ function projectSummary(note: Note): ProjectSummary {
 	return {
 		slug: note.slug,
 		name: str(note.data.name) ?? note.name,
-		description: str(note.data.description) ?? truncate(firstParagraph(note.body) ?? ''),
+		description: descriptionOf(note),
 		url: str(note.data.url),
 		repo: str(note.data.repo),
 		image: projectImage(note.data.image),
@@ -472,7 +482,11 @@ function isIntro(note: NoteRef) {
 }
 
 function introOf(topic: string): Note | undefined {
-	return notes.find((n) => n.kind === 'note' && n.group === topic && isIntro(n));
+	return notes.find((n) => n.kind === 'studyNote' && n.group === topic && isIntro(n));
+}
+
+function hasStudyNotes(topic: string): boolean {
+	return notes.some((n) => n.kind === 'studyNote' && n.group === topic && !isIntro(n));
 }
 
 /** `slugify(folder)`, unless the topic's intro sets a `slug:` (e.g. for `C++` next to `C`). */
@@ -480,7 +494,7 @@ function topicSlug(topic: string): string {
 	return introOf(topic)?.slug ?? slugify(topic);
 }
 
-const topicNames = [...new Set(notes.filter((n) => n.kind === 'note').map((n) => n.group!))];
+const topicNames = [...new Set(notes.filter((n) => n.kind === 'studyNote').map((n) => n.group!))];
 
 {
 	const seen = new Map<string, string>();
@@ -515,10 +529,6 @@ function updatedOf(note: Note): string | undefined {
 	);
 }
 
-function descriptionOf(note: Note) {
-	return str(note.data.description) ?? truncate(firstParagraph(note.body) ?? '');
-}
-
 function studyNoteSummary(note: Note): StudyNoteSummary {
 	return {
 		slug: note.slug,
@@ -535,7 +545,7 @@ function studyNoteSummary(note: Note): StudyNoteSummary {
 /** Topics alphabetically, each with its Study notes in reading order. See `groupTopics`. */
 function topics() {
 	const entries = notes
-		.filter((n) => n.kind === 'note' && !isIntro(n))
+		.filter((n) => n.kind === 'studyNote' && !isIntro(n))
 		.map((note) => ({ note, ...studyNoteSummary(note) }));
 	return groupTopics(topicNames, entries).map(({ topic, notes: entries }) => {
 		const intro = introOf(topic);

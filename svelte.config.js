@@ -16,9 +16,11 @@ const config = {
 			entries: ['*', '/rss.xml', '/sitemap.xml'],
 			// A [[Note#Heading]] whose heading was renamed shouldn't block publishing.
 			handleMissingId: 'warn',
-			// /attachments/ legitimately has nothing to prerender until content/attachments/ has files.
+			// These routes legitimately have nothing to prerender until content/attachments/
+			// or content/notes/ has files.
 			handleUnseenRoutes: ({ routes, message }) => {
-				if (routes.some((r) => r !== '/attachments/[...file]')) throw new Error(message);
+				const mayBeEmpty = ['/attachments/[...file]', '/notes/[topic]', '/notes/[topic]/[slug]'];
+				if (routes.some((r) => !mayBeEmpty.includes(r))) throw new Error(message);
 			}
 		}
 	}
