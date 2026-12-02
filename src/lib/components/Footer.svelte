@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolveRoute } from '$app/paths';
 	import type { Pathname } from '$app/types';
+	import { site } from '$lib/site';
 
 	const navLinks: [Pathname, string][] = [
 		['/', 'About'],
@@ -17,34 +18,18 @@
 				Contact Info
 			</p>
 			<ul class="text-[0.58rem]">
-				<!-- <li class="fi">
-					<a
-						href="mailto:"
-						class="text-[0.58rem] text-dim hover:text-muted transition-colors duration-200"
-					>
-						email goes here
-					</a>
-				</li> -->
-				<li class="fi">
-					<a
-						href="https://www.linkedin.com/in/ben-masel"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="text-[0.58rem] text-dim hover:text-muted transition-colors duration-200"
-					>
-						LinkedIn
-					</a>
-				</li>
-				<li class="fi">
-					<a
-						href="https://github.com/benmasel"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="text-[0.58rem] text-dim hover:text-muted transition-colors duration-200"
-					>
-						GitHub
-					</a>
-				</li>
+				{#each site.links as link (link.href)}
+					<li class="fi">
+						<a
+							href={link.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-[0.58rem] text-dim hover:text-muted transition-colors duration-200"
+						>
+							{link.text}
+						</a>
+					</li>
+				{/each}
 			</ul>
 		</div>
 

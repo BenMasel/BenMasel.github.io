@@ -1,6 +1,7 @@
 import { gsap, SplitText } from '$lib/gsap';
 import { blur, blurFilter, duration, ease, scrub, stagger } from '$lib/knobs';
 import { appReady } from '$lib/loading';
+import { navPresence } from '$lib/navPresence.svelte';
 
 export function splitFadeInLines(node: HTMLElement) {
 	const headings = Array.from(node.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6'));
@@ -87,10 +88,7 @@ export function splitScrubIn(
 	};
 }
 
-export function footerSequence(
-	footer: HTMLElement,
-	exits: { node: HTMLElement; x?: number }[] = []
-) {
+export function footerSequence(footer: HTMLElement) {
 	const headings = Array.from(footer.querySelectorAll<HTMLElement>('.footer-heading'));
 	const names = Array.from(footer.querySelectorAll<HTMLElement>('.footer-name'));
 	const links = Array.from(footer.querySelectorAll<HTMLElement>('.fi'));
@@ -109,24 +107,22 @@ export function footerSequence(
 
 	tl.addLabel('enter');
 
-	exits.forEach(({ node, x = -60 }) => {
-		tl.to(
-			node,
-			{
-				x,
-				opacity: 0,
-				filter: blurFilter(blur.exit),
-				ease: ease.linear,
-				onStart: () => {
-					node.style.pointerEvents = 'none';
-				},
-				onReverseComplete: () => {
-					node.style.pointerEvents = '';
-				}
-			},
-			'enter'
-		);
-	});
+	// The sidebar and scroll-progress exits are expressed as navPresence.footer
+	// rather than direct tweens, because the home page's hero intro also
+	// controls their visibility.
+	const footerProgress = { value: 0 };
+	navPresence.footer = 0;
+	tl.to(
+		footerProgress,
+		{
+			value: 1,
+			ease: ease.linear,
+			onUpdate: () => {
+				navPresence.footer = footerProgress.value;
+			}
+		},
+		'enter'
+	);
 
 	tl.from(
 		nameSplits.flatMap((s) => s.chars),
@@ -149,16 +145,65 @@ export function footerSequence(
 			tl.scrollTrigger?.kill();
 			tl.kill();
 
-			// links and exit nodes are persistent elements (not SplitText-generated),
+			// links are persistent elements (not SplitText-generated),
 			// so unlike the splits above, killing the timeline leaves whatever inline
 			// styles GSAP last applied in place. Clear them so a rebuilt sequence
 			// (e.g. after a client-side navigation) starts from the true CSS baseline
 			// instead of animating from/to a stale rendered value.
 			if (links.length) gsap.set(links, { clearProps: 'all' });
-			exits.forEach(({ node }) => {
-				gsap.set(node, { clearProps: 'all' });
-				node.style.pointerEvents = '';
-			});
+			navPresence.footer = 0;
+		}
+	};
+}
+
+/**
+ * Home page only: scrubs navPresence.hero from 0 to 1 as the full-screen hero
+ * scrolls away, which brings the sidebar and scroll-progress bar in. The
+ * hero's `.hero-exit` text fades out over the first part of that scroll, so
+ * it's gone before the sidebar slides over it.
+ */
+export function heroNavSequence(hero: HTMLElement) {
+	const progress = { value: 0 };
+	navPresence.hero = 0;
+
+	const exiting = hero.querySelectorAll<HTMLElement>('.hero-exit');
+	const exit = exiting.length
+		? gsap.to(exiting, {
+				autoAlpha: 0,
+				y: -24,
+				filter: blurFilter(blur.scrub),
+				ease: ease.linear,
+				scrollTrigger: {
+					trigger: hero,
+					start: 'top top',
+					end: 'bottom 75%',
+					scrub: scrub.default
+				}
+			})
+		: undefined;
+
+	const tween = gsap.to(progress, {
+		value: 1,
+		ease: ease.linear,
+		onUpdate: () => {
+			navPresence.hero = progress.value;
+		},
+		scrollTrigger: {
+			trigger: hero,
+			start: 'top top',
+			end: 'bottom 35%',
+			scrub: scrub.default
+		}
+	});
+
+	return {
+		destroy() {
+			tween.scrollTrigger?.kill();
+			tween.kill();
+			exit?.scrollTrigger?.kill();
+			exit?.kill();
+			if (exiting.length) gsap.set(exiting, { clearProps: 'all' });
+			navPresence.hero = 0;
 		}
 	};
 }
@@ -179,6 +224,70 @@ export function splitFadeIn(node: HTMLElement) {
 	return {
 		destroy() {
 			split.revert();
+		}
+	};
+}
+
+/**
+ * Home hero entrance, once the loading screen reveals the page: the name's
+ * characters fade up, then `.hero-sub`, then every `.hero-corner` together.
+ */
+export function heroIntro(node: HTMLElement) {
+	const name = node.querySelector<HTMLElement>('h1');
+	const sub = node.querySelectorAll<HTMLElement>('.hero-sub');
+	const corners = node.querySelectorAll<HTMLElement>('.hero-corner');
+	// Split into words as well as chars, and keep each word's chars on one line:
+	// bare char inline-blocks can wrap anywhere, which lets the name's flex
+	// column shrink beside the profile links until "Masel" breaks mid-word.
+	const split = name ? new SplitText(name, { type: 'words,chars' }) : undefined;
+	if (split) gsap.set(split.words, { whiteSpace: 'nowrap' });
+
+	// Hide everything up front so nothing flashes before appReady.
+	gsap.set([...sub, ...corners], { opacity: 0 });
+	if (split) gsap.set(split.chars, { opacity: 0 });
+
+	let tl: gsap.core.Timeline | undefined;
+	let cancelled = false;
+
+	appReady.then(() => {
+		if (cancelled) return;
+		tl = gsap.timeline();
+		if (split) {
+			tl.fromTo(
+				split.chars,
+				{ opacity: 0, y: 16, filter: blurFilter(blur.entrance) },
+				{
+					opacity: 1,
+					y: 0,
+					filter: blurFilter(0),
+					duration: duration.entranceLines,
+					stagger: stagger.chars,
+					ease: ease.out,
+					clearProps: 'filter'
+				}
+			);
+		}
+		tl.fromTo(
+			sub,
+			{ opacity: 0, y: 8, filter: blurFilter(blur.entrance / 2) },
+			{
+				opacity: 1,
+				y: 0,
+				filter: blurFilter(0),
+				duration: duration.slow,
+				ease: ease.out,
+				clearProps: 'filter'
+			},
+			'-=0.25'
+		).to(corners, { opacity: 1, duration: 0.3, ease: ease.outSoft }, '-=0.15');
+	});
+
+	return {
+		destroy() {
+			cancelled = true;
+			tl?.kill();
+			split?.revert();
+			gsap.set([...sub, ...corners], { clearProps: 'all' });
 		}
 	};
 }

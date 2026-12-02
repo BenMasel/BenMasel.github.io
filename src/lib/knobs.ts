@@ -43,19 +43,3 @@ export const scrub = {
 } as const;
 
 export const blurFilter = (px: number) => `blur(${px}px)`;
-
-/** Reads a CSS custom property off the given element (defaults to :root). */
-export function cssVar(name: string, el: HTMLElement = document.documentElement) {
-	return getComputedStyle(el).getPropertyValue(name).trim();
-}
-
-// GSAP color tweens need a resolvable value to interpolate, not a var()
-// reference, so components should resolve these via cssVar() at runtime.
-export const colorVar = {
-	settled: '--color-ink', // resting active color
-	inactive: '--color-dim' // resting inactive color
-} as const;
-
-export const color = {
-	active: '#ffffff' // peak flash color during sidebar link activation
-} as const;

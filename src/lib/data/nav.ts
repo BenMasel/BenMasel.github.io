@@ -1,32 +1,35 @@
 import type { Pathname } from '$app/types';
+import { site } from '$lib/site';
 
-export type NavLink =
-	| { text: string; href: Pathname; external?: false }
-	| { text: string; href: string; external: true };
-
-export interface NavGroup {
-	label: string;
-	links: NavLink[];
+export interface NavEntry {
+	href: Pathname;
+	/** Shown in the sidebar tree, e.g. `about.md` or `articles/`. */
+	file: string;
+	/** Which listing expands beneath this entry while it's active. */
+	children?: 'articles' | 'projects';
 }
 
-export interface NavConfig {
-	primary: { text: string; href: Pathname }[];
-	groups: NavGroup[];
+export interface ContactLink {
+	text: string;
+	href: string;
+	/** Two-character label for the sidebar's link grid. */
+	glyph: string;
 }
 
-export const nav: NavConfig = {
+const glyphs: Record<string, string> = { GitHub: 'gh', LinkedIn: 'in' };
+
+export const nav = {
 	primary: [
-		{ text: 'About', href: '/' },
-		{ text: 'Articles', href: '/articles' },
-		{ text: 'Projects', href: '/projects' }
-	],
-	groups: [
-		{
-			label: 'Contact',
-			links: [
-				{ text: 'LinkedIn', href: 'https://www.linkedin.com/in/ben-masel', external: true },
-				{ text: 'GitHub', href: 'https://github.com/benmasel', external: true }
-			]
-		}
-	]
+		{ href: '/', file: 'about.md' },
+		{ href: '/articles', file: 'articles/', children: 'articles' },
+		{ href: '/projects', file: 'projects/', children: 'projects' }
+	] satisfies NavEntry[],
+	contact: [
+		...site.links.map(({ text, href }) => ({
+			text,
+			href,
+			glyph: glyphs[text] ?? text.slice(0, 2).toLowerCase()
+		})),
+		{ text: 'RSS', href: '/rss.xml', glyph: 'rs' }
+	] satisfies ContactLink[]
 };
