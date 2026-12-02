@@ -7,8 +7,15 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { parse as parseYaml } from 'yaml';
 import { groupCredentials, parseYearMonth, type CvSection } from '$lib/cv';
+import { groupTopics, neighbours } from '$lib/notes';
 import { site } from '$lib/site';
-import type { ArticleSummary, Credential, ProjectSummary } from '$lib/types';
+import type {
+	ArticleSummary,
+	Credential,
+	ProjectSummary,
+	StudyNoteSummary,
+	TopicSummary
+} from '$lib/types';
 import { renderMarkdown, stripComments, type GlossaryUse, type Rendered } from './markdown/render';
 import type { ResolvedLink } from './markdown/wikilinks';
 
@@ -21,17 +28,61 @@ import type { ResolvedLink } from './markdown/wikilinks';
 const VAULT = '/content/';
 const ATTACHMENTS_DIR = path.resolve('content/attachments');
 
-type Kind = 'article' | 'project' | 'glossary' | 'credential' | 'page';
-
-interface Note {
-	kind: Kind;
+/** What every kind of note shares, and all a `KINDS` row may look at. */
+interface NoteRef {
 	/** Vault-relative path, e.g. `articles/UART vs SPI.md`. */
 	file: string;
 	/** Filename without `.md`; what `[[wikilinks]]` refer to. */
 	name: string;
 	slug: string;
-	/** For Credentials: the folder under `cv/`, e.g. `Education`. */
-	category?: string;
+	/** For grouped kinds: the folder beneath the kind's folder, e.g. `Education`. */
+	group?: string;
+}
+
+interface KindSpec {
+	/** Top-level vault folder holding this kind; absent for the catch-all `page`. */
+	folder?: string;
+	/** Where `[[wikilinks]]` to this kind go. No href means the link isn't a page link. */
+	href?: (note: NoteRef) => string | undefined;
+	/**
+	 * Notes must sit in a subfolder, which becomes their `group`. The strings
+	 * finish the build error for a note that doesn't.
+	 */
+	grouped?: { noun: string; example: string };
+}
+
+/*
+ * Every kind of note, keyed by kind. Adding a kind is a row here plus its
+ * routes. Hrefs must be unique across all notes (checked below).
+ */
+const KINDS = {
+	article: { folder: 'articles', href: (n) => `/articles/${n.slug}` },
+	project: { folder: 'projects', href: (n) => `/projects/${n.slug}` },
+	glossary: { folder: 'glossary' },
+	credential: {
+		folder: 'cv',
+		href: (n) => `/cv#${n.slug}`,
+		grouped: { noun: 'Credential with no category', example: 'content/cv/Education/' }
+	},
+	studyNote: {
+		folder: 'notes',
+		// A topic intro (`Rust/Rust.md`) stands for its topic page, which only
+		// exists once the topic has a Study note.
+		href: (n) =>
+			!isIntro(n)
+				? `/notes/${topicSlug(n.group!)}/${n.slug}`
+				: hasStudyNotes(n.group!)
+					? `/notes/${topicSlug(n.group!)}`
+					: undefined,
+		grouped: { noun: 'Study note with no topic', example: 'content/notes/Rust/' }
+	},
+	page: { href: (n) => (n.name.toLowerCase() === 'about' ? '/' : undefined) }
+} satisfies Record<string, KindSpec>;
+
+type Kind = keyof typeof KINDS;
+
+interface Note extends NoteRef {
+	kind: Kind;
 	data: Record<string, unknown>;
 	body: string;
 }
@@ -42,19 +93,18 @@ const sources = import.meta.glob('/content/**/*.md', {
 	eager: true
 }) as Record<string, string>;
 
-const KIND_BY_FOLDER: Record<string, Kind> = {
-	articles: 'article',
-	projects: 'project',
-	glossary: 'glossary',
-	cv: 'credential'
-};
+const KIND_BY_FOLDER = new Map(
+	Object.entries(KINDS as Record<Kind, KindSpec>).flatMap(([kind, spec]) =>
+		spec.folder ? [[spec.folder, kind as Kind]] : []
+	)
+);
 
 function parseNote(fullPath: string, raw: string): Note | undefined {
 	const file = fullPath.slice(VAULT.length);
 	const [folder, ...rest] = file.split('/');
 	if (folder === 'templates') return;
 
-	const kind: Kind = rest.length === 0 ? 'page' : (KIND_BY_FOLDER[folder] ?? 'page');
+	const kind: Kind = rest.length === 0 ? 'page' : (KIND_BY_FOLDER.get(folder) ?? 'page');
 	const name = path.basename(file, '.md');
 	const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
 	const data = (match && (parseYaml(match[1]) as Record<string, unknown>)) || {};
@@ -62,22 +112,23 @@ function parseNote(fullPath: string, raw: string): Note | undefined {
 
 	const slug = typeof data.slug === 'string' && data.slug ? data.slug : slugify(name);
 
-	let category: string | undefined;
-	if (kind === 'credential') {
+	let group: string | undefined;
+	const grouped = (KINDS[kind] as KindSpec).grouped;
+	if (grouped) {
 		if (rest.length < 2) {
 			throw new Error(
-				`content/${file} is a Credential with no category. Move it into a folder such as content/cv/Education/.`
+				`content/${file} is a ${grouped.noun}. Move it into a folder such as ${grouped.example}.`
 			);
 		}
-		category = rest[0];
+		group = rest[0];
 	}
-	return { kind, file, name, slug, category, data, body };
+	return { kind, file, name, slug, group, data, body };
 }
 
 export function slugify(name: string) {
 	return name
 		.normalize('NFKD')
-		.replace(/[̀-ͯ]/g, '')
+		.replace(/[\u0300-\u036f]/g, '')
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-+|-+$/g, '');
@@ -104,16 +155,22 @@ for (const note of notes) {
 	byName.set(key, note);
 }
 
-for (const kind of ['article', 'project', 'credential'] as const) {
+function hrefFor(note: Note): string | undefined {
+	return (KINDS[note.kind] as KindSpec).href?.(note);
+}
+
+{
 	const seen = new Map<string, Note>();
-	for (const note of notes.filter((n) => n.kind === kind)) {
-		const clash = seen.get(note.slug);
+	for (const note of notes) {
+		const href = hrefFor(note);
+		if (!href) continue;
+		const clash = seen.get(href);
 		if (clash) {
 			throw new Error(
-				`content/${clash.file} and content/${note.file} both become the URL slug "${note.slug}". Rename one, or give one a \`slug:\` in its frontmatter.`
+				`content/${clash.file} and content/${note.file} both become the URL ${href}. Rename one, or give one a \`slug:\` in its frontmatter.`
 			);
 		}
-		seen.set(note.slug, note);
+		seen.set(href, note);
 	}
 }
 
@@ -152,14 +209,6 @@ function unwrapLink(value: unknown): string | undefined {
 
 function noteFor(target: string) {
 	return byName.get(path.basename(target, '.md').toLowerCase());
-}
-
-function hrefFor(note: Note): string | undefined {
-	if (note.kind === 'article') return `/articles/${note.slug}`;
-	if (note.kind === 'project') return `/projects/${note.slug}`;
-	if (note.kind === 'credential') return `/cv#${note.slug}`;
-	if (note.kind === 'page' && note.name.toLowerCase() === 'about') return '/';
-	return undefined;
 }
 
 function resolve(target: string): ResolvedLink | undefined {
@@ -233,6 +282,11 @@ function str(value: unknown): string | undefined {
 	return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+/** `description:`, falling back to the first paragraph, shortened. */
+function descriptionOf(note: Note) {
+	return str(note.data.description) ?? truncate(firstParagraph(note.body) ?? '');
+}
+
 function dateOf(note: Note): string {
 	const raw = note.data.date;
 	if (raw instanceof Date) return raw.toISOString().slice(0, 10);
@@ -277,7 +331,7 @@ function articleSummary(note: Note): ArticleSummary {
 		slug: note.slug,
 		title: str(note.data.title) ?? note.name,
 		date: dateOf(note),
-		description: str(note.data.description) ?? truncate(firstParagraph(note.body) ?? ''),
+		description: descriptionOf(note),
 		draft: isDraft(note),
 		project: projectNote
 			? { slug: projectNote.slug, name: str(projectNote.data.name) ?? projectNote.name }
@@ -338,7 +392,7 @@ function projectSummary(note: Note): ProjectSummary {
 	return {
 		slug: note.slug,
 		name: str(note.data.name) ?? note.name,
-		description: str(note.data.description) ?? truncate(firstParagraph(note.body) ?? ''),
+		description: descriptionOf(note),
 		url: str(note.data.url),
 		repo: str(note.data.repo),
 		image: projectImage(note.data.image),
@@ -384,7 +438,7 @@ function credentialMeta(note: Note): Omit<Credential, 'html'> {
 	return {
 		slug: note.slug,
 		title: note.name,
-		category: note.category!,
+		category: note.group!,
 		org: str(note.data.org),
 		start,
 		end: yearMonth(note, 'end'),
@@ -418,6 +472,125 @@ export async function getCv(): Promise<{
 		sections.push({ category: section.category, credentials });
 	}
 	return { sections, glossary };
+}
+
+/* ── Study notes ─────────────────────────────────────────────────────── */
+
+/** A note named after its topic folder, e.g. `notes/Rust/Rust.md`. */
+function isIntro(note: NoteRef) {
+	return note.name === note.group;
+}
+
+function introOf(topic: string): Note | undefined {
+	return notes.find((n) => n.kind === 'studyNote' && n.group === topic && isIntro(n));
+}
+
+function hasStudyNotes(topic: string): boolean {
+	return notes.some((n) => n.kind === 'studyNote' && n.group === topic && !isIntro(n));
+}
+
+/** `slugify(folder)`, unless the topic's intro sets a `slug:` (e.g. for `C++` next to `C`). */
+function topicSlug(topic: string): string {
+	return introOf(topic)?.slug ?? slugify(topic);
+}
+
+const topicNames = [...new Set(notes.filter((n) => n.kind === 'studyNote').map((n) => n.group!))];
+
+{
+	const seen = new Map<string, string>();
+	for (const topic of topicNames) {
+		const slug = topicSlug(topic);
+		const clash = seen.get(slug);
+		if (clash) {
+			throw new Error(
+				`The topic folders content/notes/${clash}/ and content/notes/${topic}/ both become the URL /notes/${slug}. Rename one, or give one an intro note (${topic}.md) with a \`slug:\`.`
+			);
+		}
+		seen.set(slug, topic);
+	}
+}
+
+function orderOf(note: Note): number | undefined {
+	const raw = note.data.order;
+	if (raw === undefined || raw === null || raw === '') return undefined;
+	if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+	throw new Error(
+		`content/${note.file}: \`order:\` should be a number, got ${JSON.stringify(raw)}.`
+	);
+}
+
+function updatedOf(note: Note): string | undefined {
+	const raw = note.data.updated;
+	if (raw === undefined || raw === null || raw === '') return undefined;
+	if (raw instanceof Date) return raw.toISOString().slice(0, 10);
+	if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) return raw.trim();
+	throw new Error(
+		`content/${note.file}: \`updated:\` should be a date like 2026-12-02, got ${JSON.stringify(raw)}.`
+	);
+}
+
+function studyNoteSummary(note: Note): StudyNoteSummary {
+	return {
+		slug: note.slug,
+		title: note.name,
+		topic: note.group!,
+		topicSlug: topicSlug(note.group!),
+		description: descriptionOf(note) || undefined,
+		order: orderOf(note),
+		updated: updatedOf(note),
+		draft: isDraft(note)
+	};
+}
+
+/** Topics alphabetically, each with its Study notes in reading order. See `groupTopics`. */
+function topics() {
+	const entries = notes
+		.filter((n) => n.kind === 'studyNote' && !isIntro(n))
+		.map((note) => ({ note, ...studyNoteSummary(note) }));
+	return groupTopics(topicNames, entries).map(({ topic, notes: entries }) => {
+		const intro = introOf(topic);
+		const summary: TopicSummary = {
+			slug: topicSlug(topic),
+			name: topic,
+			description: intro ? descriptionOf(intro) || undefined : undefined,
+			count: entries.length
+		};
+		return { ...summary, intro, notes: entries };
+	});
+}
+
+const withoutNote = <T extends { note: Note }>({ note: _, ...rest }: T) => rest;
+
+export function listTopics(): TopicSummary[] {
+	return topics().map(({ slug, name, description, count }) => ({ slug, name, description, count }));
+}
+
+/** Every Study note, topic by topic in reading order. */
+export function listStudyNotes(): StudyNoteSummary[] {
+	return topics().flatMap((t) => t.notes.map(withoutNote));
+}
+
+export async function getTopic(slug: string) {
+	const topic = topics().find((t) => t.slug === slug);
+	if (!topic) error(404, 'Topic not found');
+	const { intro, notes: entries, ...meta } = topic;
+	const rendered = intro ? await render(intro) : { html: '', glossary: [] };
+	return { meta, notes: entries.map(withoutNote), ...rendered };
+}
+
+export async function getStudyNote(topicSlug: string, slug: string) {
+	const topic = topics().find((t) => t.slug === topicSlug);
+	const index = topic?.notes.findIndex((n) => n.slug === slug) ?? -1;
+	if (!topic || index < 0) error(404, 'Study note not found');
+	const { note, ...meta } = topic.notes[index];
+	const { previous, next } = neighbours(topic.notes.map(withoutNote), index);
+	return {
+		meta,
+		topic: { slug: topic.slug, name: topic.name },
+		previous,
+		next,
+		...(await render(note))
+	};
 }
 
 /* ── standalone pages (content/about.md) ─────────────────────────────── */

@@ -1,4 +1,4 @@
-import { listArticles, listProjects } from '$lib/server/content';
+import { listArticles, listProjects, listStudyNotes, listTopics } from '$lib/server/content';
 import { site } from '$lib/site';
 
 export const prerender = true;
@@ -8,9 +8,15 @@ export const GET = () => {
 		{ path: '/' },
 		{ path: '/articles' },
 		{ path: '/projects' },
+		{ path: '/notes' },
 		{ path: '/cv' },
 		...listArticles().map((a) => ({ path: `/articles/${a.slug}`, lastmod: a.date })),
-		...listProjects().map((p) => ({ path: `/projects/${p.slug}` }))
+		...listProjects().map((p) => ({ path: `/projects/${p.slug}` })),
+		...listTopics().map((t) => ({ path: `/notes/${t.slug}` })),
+		...listStudyNotes().map((n) => ({
+			path: `/notes/${n.topicSlug}/${n.slug}`,
+			lastmod: n.updated
+		}))
 	];
 
 	const xml = `<?xml version="1.0" encoding="UTF-8"?>

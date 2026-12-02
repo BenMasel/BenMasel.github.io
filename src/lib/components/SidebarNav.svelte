@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolveRoute } from '$app/paths';
-	import { nav } from '$lib/data/nav';
+	import { nav, type NavEntry } from '$lib/data/nav';
 	import { blur } from '$lib/knobs';
 	import { navPresence, chromeVisibility } from '$lib/navPresence.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -11,14 +11,17 @@
 	interface Listing {
 		count: number;
 		/** Slugs of the first few entries, shown when the section is open. */
-		recent: string[];
+		recent?: string[];
 	}
 
 	let {
 		data
 	}: {
-		data: { articles: Listing; projects: Listing; builtAt: string };
+		data: { articles: Listing; projects: Listing; notes: Listing; builtAt: string };
 	} = $props();
+
+	// Widened from the literal tuple so optional fields like `listing` can be read.
+	const primary: NavEntry[] = nav.primary;
 
 	const visibility = $derived(
 		chromeVisibility(navPresence.hero, navPresence.footer, page.url.pathname === '/')
@@ -75,10 +78,10 @@
 	const menuButtonClass =
 		'rounded border border-white/10 bg-[#080808]/80 px-2 py-0.5 text-dim backdrop-blur transition-colors hover:border-accent/40 hover:text-accent';
 
-	function childHref(section: 'articles' | 'projects', slug: string) {
-		return section === 'articles'
-			? resolveRoute('/articles/[slug]', { slug })
-			: resolveRoute('/projects/[slug]', { slug });
+	function childHref(section: NavEntry['listing'], slug: string) {
+		if (section === 'articles') return resolveRoute('/articles/[slug]', { slug });
+		if (section === 'projects') return resolveRoute('/projects/[slug]', { slug });
+		throw new Error(`The ${section} listing has no child pages to expand.`);
 	}
 </script>
 
@@ -96,10 +99,11 @@
 		</div>
 
 		<ul>
-			{#each nav.primary as entry, i (entry.href)}
+			{#each primary as entry, i (entry.href)}
 				{@const active = isActive(entry.href)}
-				{@const last = i === nav.primary.length - 1}
-				{@const listing = entry.children ? data[entry.children] : undefined}
+				{@const last = i === primary.length - 1}
+				{@const listing = entry.listing ? data[entry.listing] : undefined}
+				{@const recent = entry.expand ? (listing?.recent ?? []) : []}
 				<li>
 					<a
 						href={resolveRoute(entry.href)}
@@ -113,10 +117,10 @@
 							>{active ? '●' : (listing?.count ?? '')}</span
 						>
 					</a>
-					{#if active && entry.children && listing?.recent.length}
+					{#if active && recent.length}
 						<ul>
-							{#each listing.recent as slug, j (slug)}
-								{@const href = childHref(entry.children, slug)}
+							{#each recent as slug, j (slug)}
+								{@const href = childHref(entry.listing, slug)}
 								<li>
 									<a
 										{href}
@@ -126,7 +130,7 @@
 											: 'text-dim hover:text-muted'}"
 									>
 										<span class="text-faint"
-											>{last ? '   ' : '│  '}{j === listing.recent.length - 1 ? '└─ ' : '├─ '}</span
+											>{last ? '   ' : '│  '}{j === recent.length - 1 ? '└─ ' : '├─ '}</span
 										><span class="truncate">{slug}</span>
 									</a>
 								</li>

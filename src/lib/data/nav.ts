@@ -5,8 +5,10 @@ export interface NavEntry {
 	href: Pathname;
 	/** Shown in the sidebar tree, e.g. `about.md` or `articles/`. */
 	file: string;
-	/** Which listing expands beneath this entry while it's active. */
-	children?: 'articles' | 'projects';
+	/** Which sidebar listing's count shows beside this entry. */
+	listing?: 'articles' | 'projects' | 'notes';
+	/** Whether the listing's recent entries expand beneath this entry while it's active. */
+	expand?: boolean;
 }
 
 export interface ContactLink {
@@ -21,8 +23,9 @@ const glyphs: Record<string, string> = { GitHub: 'gh', LinkedIn: 'in' };
 export const nav = {
 	primary: [
 		{ href: '/', file: 'about.md' },
-		{ href: '/articles', file: 'articles/', children: 'articles' },
-		{ href: '/projects', file: 'projects/', children: 'projects' },
+		{ href: '/articles', file: 'articles/', listing: 'articles', expand: true },
+		{ href: '/projects', file: 'projects/', listing: 'projects', expand: true },
+		{ href: '/notes', file: 'notes/', listing: 'notes' },
 		{ href: '/cv', file: 'cv/' }
 	] satisfies NavEntry[],
 	contact: [
