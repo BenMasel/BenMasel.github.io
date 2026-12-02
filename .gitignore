@@ -29,3 +29,6 @@ vite.config.ts.timestamp-*
 content/.obsidian/workspace*.json
 content/.obsidian/cache
 content/.trash/
+
+# Drafts: private working copies, never committed
+content/drafts/

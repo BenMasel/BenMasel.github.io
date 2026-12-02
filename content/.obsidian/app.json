@@ -1,10 +1,12 @@
 {
-	"useMarkdownLinks": false,
-	"newLinkFormat": "shortest",
-	"alwaysUpdateLinks": true,
-	"attachmentFolderPath": "attachments",
-	"newFileLocation": "folder",
-	"newFileFolderPath": "articles",
-	"showFrontmatter": true,
-	"userIgnoreFilters": ["skills/"]
+  "useMarkdownLinks": false,
+  "newLinkFormat": "shortest",
+  "alwaysUpdateLinks": true,
+  "attachmentFolderPath": "attachments",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "articles",
+  "showFrontmatter": true,
+  "userIgnoreFilters": [
+    "skills/"
+  ]
 }
