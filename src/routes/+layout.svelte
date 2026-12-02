@@ -13,7 +13,7 @@
 	import { INTRO_SEEN_KEY, markAppReady } from '$lib/loading';
 	import { site } from '$lib/site';
 
-	let { children } = $props();
+	let { children, data } = $props();
 
 	// The intro counter only plays on the first visit to the home page in a
 	// session. Anyone landing on an article (or coming back) gets the page at once.
@@ -125,7 +125,7 @@
 {#if !loading}
 	<ScrollProgress />
 {/if}
-<SidebarNav />
+<SidebarNav data={data.sidebar} />
 <div id="smooth-wrapper">
 	<div id="smooth-content" class="relative">
 		<main class="pl-40 max-w-2xl mx-auto py-16 min-h-[100vh]">
