@@ -1,11 +1,12 @@
-import { listArticles } from '$lib/server/content';
+import { vault } from '$lib/server/content';
 import { escapeHtml } from '$lib/server/markdown/escape';
 import { site } from '$lib/site';
 
 export const prerender = true;
 
 export const GET = () => {
-	const items = listArticles()
+	const items = vault
+		.listArticles()
 		.map((a) => {
 			const link = `${site.url}/articles/${a.slug}`;
 			return `
