@@ -7,5 +7,10 @@ export const site = {
 	links: [
 		{ text: 'GitHub', href: 'https://github.com/benmasel' },
 		{ text: 'LinkedIn', href: 'https://www.linkedin.com/in/ben-masel' }
-	]
+	],
+	/**
+	 * Section order on /cv. Each is a folder in content/cv/; folders missing
+	 * from this list are appended alphabetically.
+	 */
+	cvOrder: ['Education', 'Leadership', 'Awards & Competitions', 'Certifications & Courses']
 } as const;

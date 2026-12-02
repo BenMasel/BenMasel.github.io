@@ -27,6 +27,11 @@ export interface Rendered {
 export interface RenderOptions {
 	links: Omit<WikilinkOptions, 'glossary'>;
 	demos: DemoOptions;
+	/**
+	 * Pass the same array when rendering several notes onto one page, so glossary
+	 * terms are numbered once across all of them.
+	 */
+	glossary?: GlossaryUse[];
 }
 
 /** Obsidian `%% comments %%` never reach the page. */
@@ -40,7 +45,7 @@ export function stripComments(markdown: string) {
  * ```demo``` component placeholders.
  */
 export async function renderMarkdown(markdown: string, options: RenderOptions): Promise<Rendered> {
-	const glossary: GlossaryUse[] = [];
+	const glossary = options.glossary ?? [];
 
 	const file = await unified()
 		.use(remarkParse)
