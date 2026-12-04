@@ -1,1 +1,1 @@
-Field Programmable Logic Array
+Field Programmable Gate Array
