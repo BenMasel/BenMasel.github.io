@@ -1,6 +1,6 @@
 # benmasel.github.io
 
-My personal site: articles, projects and the tools I use. SvelteKit, prerendered
+My personal site: articles and projects. SvelteKit, prerendered
 to static files and deployed to GitHub Pages on every push to `main`.
 
 ## Writing
@@ -8,15 +8,14 @@ to static files and deployed to GitHub Pages on every push to `main`.
 All content lives in [`content/`](content/), which is an **Obsidian vault**.
 Open that folder (not the repo root) as a vault in Obsidian.
 
-| Folder                 | What it is                                                         |
-| ---------------------- | ------------------------------------------------------------------ |
-| `content/articles/`    | Articles → `/articles/<slug>`                                      |
-| `content/projects/`    | Projects → `/projects/<slug>`                                      |
-| `content/glossary/`    | Glossary terms, shown as hover tooltips when linked from a note    |
-| `content/skills/`      | One folder per skill containing a `logo.svg`                       |
-| `content/attachments/` | Images and files; Obsidian puts pasted images here                 |
-| `content/templates/`   | Obsidian templates (not published)                                 |
-| `content/about.md`     | The About blurb on the home page                                   |
+| Folder                 | What it is                                                      |
+| ---------------------- | --------------------------------------------------------------- |
+| `content/articles/`    | Articles → `/articles/<slug>`                                   |
+| `content/projects/`    | Projects → `/projects/<slug>`                                   |
+| `content/glossary/`    | Glossary terms, shown as hover tooltips when linked from a note |
+| `content/attachments/` | Images and files; Obsidian puts pasted images here              |
+| `content/templates/`   | Obsidian templates (not published)                              |
+| `content/about.md`     | The About blurb on the home page                                |
 
 ### New article
 
@@ -30,19 +29,18 @@ Open that folder (not the repo root) as a vault in Obsidian.
 
 Only `date` is needed for a published article, and the template fills it in.
 
-| Field         | Applies to          | Notes                                                       |
-| ------------- | ------------------- | ----------------------------------------------------------- |
-| `date`        | articles            | `YYYY-MM-DD`. Required unless the note is a draft.          |
-| `draft`       | articles, projects  | `true` hides the note from the live site.                   |
-| `title`       | articles            | Overrides the filename as the title.                        |
-| `name`        | projects            | Overrides the filename as the name.                         |
-| `slug`        | articles, projects  | Pins the URL, e.g. to keep it stable after a rename.        |
-| `description` | articles, projects  | Defaults to the first paragraph.                            |
-| `project`     | articles            | `"[[Project name]]"`; the project page lists the article.   |
-| `url`, `repo` | projects            | Shown as "visit" / "source" links.                          |
-| `image`       | projects            | `"[[screenshot.png]]"` from attachments, or a URL.          |
-| `skills`      | projects            | e.g. `[Svelte, TypeScript]`; names of `content/skills/` folders. |
-| `featured`    | projects            | `true` shows it on the home page.                           |
+| Field         | Applies to         | Notes                                                     |
+| ------------- | ------------------ | --------------------------------------------------------- |
+| `date`        | articles           | `YYYY-MM-DD`. Required unless the note is a draft.        |
+| `draft`       | articles, projects | `true` hides the note from the live site.                 |
+| `title`       | articles           | Overrides the filename as the title.                      |
+| `name`        | projects           | Overrides the filename as the name.                       |
+| `slug`        | articles, projects | Pins the URL, e.g. to keep it stable after a rename.      |
+| `description` | articles, projects | Defaults to the first paragraph.                          |
+| `project`     | articles           | `"[[Project name]]"`; the project page lists the article. |
+| `url`, `repo` | projects           | Shown as "visit" / "source" links.                        |
+| `image`       | projects           | `"[[screenshot.png]]"` from attachments, or a URL.        |
+| `featured`    | projects           | `true` shows it on the home page.                         |
 
 ### What works in notes
 

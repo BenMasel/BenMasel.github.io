@@ -19,8 +19,6 @@ export interface ProjectSummary {
 	url?: string;
 	repo?: string;
 	image?: string;
-	/** Names matching folders in `content/skills/`. */
-	skills: string[];
 	featured: boolean;
 	draft: boolean;
 }
@@ -38,8 +36,6 @@ export interface Credential {
 	end?: string;
 	description?: string;
 	url?: string;
-	/** Names matching folders in `content/skills/`. */
-	skills: string[];
 	draft: boolean;
 	/** The note body, rendered. Often empty. */
 	html: string;

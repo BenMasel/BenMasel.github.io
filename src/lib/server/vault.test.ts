@@ -14,7 +14,6 @@ const vault = (sources: Record<string, string>, opts: Partial<VaultInputs> = {})
 		sources,
 		attachments: [],
 		demos: [],
-		skills: [],
 		includeDrafts: false,
 		cvOrder: [],
 		warn: () => {},
@@ -182,14 +181,6 @@ describe('warnings', () => {
 		vault({ 'articles/A.md': article('2025-01-01', 'x', { project: '[[Ghost]]' }) }, { warn });
 		expect(messages).toEqual([
 			`content/articles/A.md: project "Ghost" doesn't match a project note.`
-		]);
-	});
-
-	test('a skill with no logo, but not one with', () => {
-		const { messages, warn } = collect();
-		vault({ 'projects/P.md': md({ skills: ['[[Rust]]', 'Cobol'] }) }, { warn, skills: ['rust'] });
-		expect(messages).toEqual([
-			'content/projects/P.md: skill "Cobol" has no content/skills/Cobol/logo.svg, so it won\'t show.'
 		]);
 	});
 });

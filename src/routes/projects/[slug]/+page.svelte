@@ -4,7 +4,6 @@
 	import { glossaryTooltips } from '$lib/actions/glossaryTooltips';
 	import ArticleCard from '$lib/components/ArticleCard.svelte';
 	import Glossary from '$lib/components/Glossary.svelte';
-	import SkillChips from '$lib/components/SkillChips.svelte';
 	import 'katex/dist/katex.min.css';
 	import '$lib/styles/prose.css';
 
@@ -48,7 +47,6 @@
 			{/if}
 		</div>
 	{/if}
-	<SkillChips names={data.meta.skills} class="mt-4" />
 	{#if data.meta.image}
 		<img src={data.meta.image} alt="" class="mt-8 w-full border border-line" />
 	{/if}

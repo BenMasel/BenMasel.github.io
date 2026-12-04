@@ -6,7 +6,6 @@
 	import GradientASCII from '$lib/components/GradientASCII.svelte';
 	import ArticleCard from '$lib/components/ArticleCard.svelte';
 	import ProjectCard from '$lib/components/ProjectCard.svelte';
-	import SkillsShowcase from '$lib/components/SkillsShowcase.svelte';
 	import '$lib/styles/prose.css';
 
 	let { data } = $props();
@@ -112,8 +111,3 @@
 		</div>
 	</section>
 {/if}
-
-<section class="mb-16">
-	<h2 class="text-fg text-sm font-semibold mb-4">Tools I use</h2>
-	<SkillsShowcase />
-</section>

@@ -42,9 +42,6 @@ export const vault = createVault({
 	demos: Object.keys(import.meta.glob('/src/lib/demos/*.svelte')).map((p) =>
 		path.basename(p, '.svelte')
 	),
-	skills: Object.keys(import.meta.glob('/content/skills/*/logo.svg')).map(
-		(p) => p.split('/').at(-2)!
-	),
 	includeDrafts: dev,
 	cvOrder: site.cvOrder,
 	warn: dev ? (message) => console.warn(`[content] ${message}`) : () => {}
