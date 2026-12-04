@@ -30,8 +30,6 @@ export interface VaultInputs {
 	attachments: string[];
 	/** Component names in `src/lib/demos/`, e.g. `UartTiming`. */
 	demos: string[];
-	/** Folder names in `content/skills/` that have a logo. */
-	skills: string[];
 	/** Drafts exist in dev (so you can preview them) and nowhere in production. */
 	includeDrafts: boolean;
 	/** CV section order; see docs/adr/0001-cv-categories-from-folders.md. */
@@ -409,25 +407,6 @@ export function createVault(inputs: VaultInputs) {
 		});
 	}
 
-	/* ── skills ── */
-
-	const skillNames = new Set(inputs.skills.map((s) => s.toLowerCase()));
-
-	/** A note's `skills:` frontmatter, warning about any without a logo. */
-	function skillsOf(note: Note): string[] {
-		const skills = Array.isArray(note.data.skills)
-			? note.data.skills.map(unwrapLink).filter((s): s is string => !!s)
-			: [];
-		for (const skill of skills) {
-			if (!skillNames.has(skill.toLowerCase())) {
-				warn(
-					`content/${note.file}: skill "${skill}" has no content/skills/${skill}/logo.svg, so it won't show.`
-				);
-			}
-		}
-		return skills;
-	}
-
 	/* ── projects ── */
 
 	function projectImage(value: unknown): string | undefined {
@@ -450,7 +429,6 @@ export function createVault(inputs: VaultInputs) {
 				url: str(note.data.url),
 				repo: str(note.data.repo),
 				image: projectImage(note.data.image),
-				skills: skillsOf(note),
 				featured: note.data.featured === true,
 				draft: isDraft(note)
 			}
@@ -516,7 +494,6 @@ export function createVault(inputs: VaultInputs) {
 			end: yearMonth(note, 'end'),
 			description: str(note.data.description),
 			url: str(note.data.url),
-			skills: skillsOf(note),
 			draft: isDraft(note)
 		};
 		return { note, ...meta };

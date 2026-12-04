@@ -2,7 +2,6 @@
 	import { demos } from '$lib/actions/demos';
 	import { glossaryTooltips } from '$lib/actions/glossaryTooltips';
 	import Glossary from '$lib/components/Glossary.svelte';
-	import SkillChips from '$lib/components/SkillChips.svelte';
 	import { formatCvDates } from '$lib/cv';
 	import 'katex/dist/katex.min.css';
 	import '$lib/styles/prose.css';
@@ -52,7 +51,6 @@
 								{@html credential.html}
 							</div>
 						{/if}
-						<SkillChips names={credential.skills} class="mt-3" />
 					</article>
 				{/each}
 			</div>

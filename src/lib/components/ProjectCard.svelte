@@ -1,8 +1,7 @@
 <script lang="ts">
 	import type { ProjectSummary } from '$lib/types';
-	import SkillChips from './SkillChips.svelte';
 
-	let { href, name, description, image, skills, draft }: ProjectSummary = $props();
+	let { href, name, description, image, draft }: ProjectSummary = $props();
 </script>
 
 <a
@@ -20,7 +19,6 @@
 		{#if description}
 			<p class="mt-1.5 text-xs text-faint leading-relaxed pl-3.5">{description}</p>
 		{/if}
-		<SkillChips names={skills} class="mt-2 pl-3.5" />
 	</div>
 	{#if image}
 		<img

@@ -5,8 +5,5 @@
   "attachmentFolderPath": "attachments",
   "newFileLocation": "folder",
   "newFileFolderPath": "articles",
-  "showFrontmatter": true,
-  "userIgnoreFilters": [
-    "skills/"
-  ]
+  "showFrontmatter": true
 }

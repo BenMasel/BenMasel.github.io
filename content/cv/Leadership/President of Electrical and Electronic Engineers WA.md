@@ -4,6 +4,5 @@ start: 2026-10
 end:
 description:
 url:
-skills: []
 ---
 
