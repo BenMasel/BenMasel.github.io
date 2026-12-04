@@ -2,6 +2,7 @@ import rehypeShiki from '@shikijs/rehype';
 import rehypeKatex from 'rehype-katex';
 import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
+import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkParse from 'remark-parse';
@@ -9,7 +10,9 @@ import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import {
 	rehypeHeadingIds,
+	remarkBlockIds,
 	remarkCallouts,
+	remarkDemoteHeadings,
 	remarkDemos,
 	remarkHighlights,
 	remarkObsidianInlineMath,
@@ -41,8 +44,9 @@ export function stripComments(markdown: string) {
 
 /**
  * Obsidian-flavoured markdown → HTML: GFM (tables, footnotes, task lists),
- * wikilinks and embeds, callouts, ==highlights==, $math$, Shiki code blocks and
- * ```demo``` component placeholders.
+ * Obsidian line breaks, wikilinks and embeds, callouts, ==highlights==, $math$,
+ * Shiki code blocks and ```demo``` component placeholders. Headings shift down
+ * one level and `^block-ids` are dropped.
  */
 export async function renderMarkdown(markdown: string, options: RenderOptions): Promise<Rendered> {
 	const glossary = options.glossary ?? [];
@@ -50,12 +54,15 @@ export async function renderMarkdown(markdown: string, options: RenderOptions): 
 	const file = await unified()
 		.use(remarkParse)
 		.use(remarkGfm)
+		.use(remarkBreaks)
 		.use(remarkMath)
 		.use(remarkObsidianInlineMath)
 		.use(remarkDemos, options.demos)
 		.use(remarkWikilinks, { ...options.links, glossary })
 		.use(remarkHighlights)
 		.use(remarkCallouts)
+		.use(remarkBlockIds)
+		.use(remarkDemoteHeadings)
 		.use(remarkRehype, { allowDangerousHtml: true })
 		.use(rehypeRaw)
 		.use(rehypeKatex)

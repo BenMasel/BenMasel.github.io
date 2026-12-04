@@ -113,6 +113,41 @@ export function remarkObsidianInlineMath() {
 	};
 }
 
+/**
+ * The page renders the note's title as its `<h1>`, so a note's own `# Heading`
+ * becomes an `<h2>` (and so on down, stopping at `<h6>`).
+ */
+export function remarkDemoteHeadings() {
+	return (tree: Root) => {
+		visit(tree, 'heading', (node) => {
+			node.depth = Math.min(node.depth + 1, 6) as typeof node.depth;
+		});
+	};
+}
+
+const BLOCK_ID = /(?:^|[ \t]+)\^[A-Za-z0-9-]+[ \t]*$/;
+
+/**
+ * Obsidian `^block-id` markers (at the end of a paragraph, list item or heading,
+ * or alone on a line after a table) are link targets, not text.
+ */
+export function remarkBlockIds() {
+	return (tree: Root) => {
+		visit(tree, 'text', (node, index, parent) => {
+			if (!parent || index !== parent.children.length - 1) return;
+			if (!BLOCK_ID.test(node.value)) return;
+			node.value = node.value.replace(BLOCK_ID, '');
+		});
+		visit(tree, 'paragraph', (node, index, parent) => {
+			if (!parent || index === undefined) return;
+			const empty = node.children.every((c) => c.type === 'text' && !c.value.trim());
+			if (!empty) return;
+			parent.children.splice(index, 1);
+			return [SKIP, index];
+		});
+	};
+}
+
 /** Gives headings ids so `[[Note#Heading]]` links land on them. */
 export function rehypeHeadingIds() {
 	return (tree: HastRoot) => {

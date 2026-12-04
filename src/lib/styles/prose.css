@@ -8,22 +8,50 @@
 	margin-bottom: 1.5rem;
 }
 
-.prose h2 {
+/* Headings: a note's `#` renders as <h2> (the page title is the <h1>), so the
+   scale runs h2 → h6, stepping down from the title to just above body text. */
+
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
 	color: var(--color-fg);
-	font-size: 0.875rem;
 	font-weight: 600;
-	margin-top: 2.5rem;
+	line-height: 1.4;
+	margin-top: 2rem;
+	margin-bottom: 0.75rem;
+}
+
+.prose h2 {
+	font-size: 1.125rem;
+	margin-top: 2.75rem;
 	margin-bottom: 1rem;
 	padding-bottom: 0.5rem;
 	border-bottom: 1px solid #181818;
 }
 
 .prose h3 {
+	font-size: 1rem;
+	margin-top: 2.25rem;
+}
+
+.prose h4 {
+	font-size: 0.875rem;
+}
+
+.prose h5 {
 	color: var(--color-body);
+	font-size: 0.875rem;
+}
+
+.prose h6 {
+	color: var(--color-muted);
 	font-size: 0.8rem;
-	font-weight: 600;
-	margin-top: 2rem;
-	margin-bottom: 0.75rem;
+}
+
+.prose > :first-child {
+	margin-top: 0;
 }
 
 .prose a {
@@ -119,6 +147,13 @@
 	position: absolute;
 	left: 0;
 	color: var(--color-dim);
+}
+
+/* A nested list belongs to its item, not the paragraph flow. */
+.prose li > ul,
+.prose li > ol {
+	margin-top: 0.25rem;
+	margin-bottom: 0;
 }
 
 /* ── glossary tooltips (markup from the markdown pipeline, motion from glossaryTooltips) ── */
@@ -257,11 +292,12 @@
 	color: var(--color-body);
 }
 
-.prose ul.contains-task-list li::before {
+/* Only the task items lose their dash; ordinary bullets nested in or beside them keep it. */
+.prose li.task-list-item::before {
 	content: none;
 }
 
-.prose ul.contains-task-list li {
+.prose li.task-list-item {
 	padding-left: 0;
 }
 
